@@ -36,23 +36,12 @@ export const successHtml = `<!-- This will be auto-generated -->
 			margin: 0.5rem 0;
 			word-break: break-word;
 		}
-
-		.token {
-			background-color: #f1f1f1;
-			padding: 0.5rem;
-			border-radius: 6px;
-			font-family: monospace;
-			font-size: 0.9rem;
-			word-wrap: break-word;
-		}
     </style>
 </head>
 <body>
 <div class="card">
     <h1>✅ Authentication Successful</h1>
     <p><strong>Email:</strong> {{email}}</p>
-    <p><strong>Session Token:</strong></p>
-    <div class="token">{{token}}</div>
     <p style="margin-top: 1.5rem; color: #555;">
         You are now authenticated 🎉 You can now close this tab and launch Claude.
     </p>

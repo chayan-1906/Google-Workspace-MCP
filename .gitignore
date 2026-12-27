@@ -19,5 +19,11 @@ yarn-error.*
 # local env files
 .env*
 
+# Google client secret, goes only into the built app
+src/config/clientSecret.ts
+
 # typescript
 *.tsbuildinfo
+
+# Windows null device artifact
+nul

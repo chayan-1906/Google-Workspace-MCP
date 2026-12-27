@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "main": "src/server.js",
   "bin": "build/index.js",
-  "description": "Production-ready Model Context Protocol server providing Claude with complete Google Workspace integration - comprehensive tools for Drive, Sheets, Docs management, file operations, sharing controls, and collaborative features with OAuth 2.0 authentication and MongoDB persistence.",
+  "description": "Production-ready Model Context Protocol server providing Claude with complete Google Workspace integration - comprehensive tools for Drive, Sheets, Docs management, file operations, sharing controls, and collaborative features with OAuth 2.0 authentication.",
   "keywords": [
     "model-context-protocol",
     "mcp-server",
@@ -20,8 +20,7 @@
     "google-docs",
     "google-docs-api",
     "nodejs",
-    "typescript",
-    "mongodb"
+    "typescript"
   ],
   "author": "Padmanabha Das",
   "license": "MIT",
@@ -34,12 +33,12 @@
   "dependencies": {
     "crypto-js": "^4.2.0",
     "express": "^5.1.0",
-    "mcp-utils": "github:pdas9647/MCP-Utils#master",
+    "google-auth-library": "10.5.0",
     "googleapis": "^154.1.0",
-    "mongodb": "^6.18.0",
+    "mcp-utils": "github:pdas9647/MCP-Utils#master",
     "nodemon": "^3.1.10",
     "uuid": "^11.1.0",
-    "zod": "^3.25.76"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@modelcontextprotocol/sdk": "^1.17.1",

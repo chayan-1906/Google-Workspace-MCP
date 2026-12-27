@@ -99,7 +99,13 @@ const tools = {
 }
 
 const constants = {
-    sessionTokenFile: 'google_workspace_session.json',
+    loginFolder: '.google-workspace-mcp',
+    loginFile: 'auth.json',
+    // full Drive access also covers Docs and Sheets. a new permission here means every user has to log in again
+    googlePermissions: [
+        'https://www.googleapis.com/auth/drive',
+        'https://www.googleapis.com/auth/userinfo.email',
+    ],
 }
 
 export {tools, constants};

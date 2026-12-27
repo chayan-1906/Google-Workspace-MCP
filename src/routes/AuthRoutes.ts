@@ -1,54 +1,33 @@
-import {Router} from 'express';
 import {sendError} from "mcp-utils/utils";
+import {Request, Response, Router} from "express";
 import {transport} from "../server";
 import {successHtml} from "../templates/successHTML";
-import {createClaudeFileAndStoreSession, generateAndSaveSessionToken, getAuthUrl, getOAuth2Client, saveTokens} from "../services/OAuth";
+import {finishLogin, getAuthUrl} from "../services/OAuth";
 
 const router = Router();
 
-router.get('/auth', async (_req, res) => {
+router.get('/auth', async (_req: Request, res: Response): Promise<void> => {
     res.redirect(await getAuthUrl());
 });
 
-router.get('/oauth2callback', async (req, res) => {
-    const code = req.query.code as string;
-    if (!code) return res.status(400).send('No code provided');
+// Google sends the user back here after the login
+router.get('/oauth2callback', async (req: Request, res: Response): Promise<void> => {
+    const {code, state, error} = req.query;
+    if (error === 'access_denied') {
+        res.status(400).send('You cancelled the login on Google. <a href="/auth">Try again</a>');
+        return;
+    }
+    if (typeof code !== 'string' || typeof state !== 'string') {
+        res.status(400).send('Google did not send a login code. <a href="/auth">Try again</a>');
+        return;
+    }
 
     try {
-        const oauth2Client = await getOAuth2Client();
-
-        const {tokens} = await oauth2Client.getToken(code);
-        oauth2Client.setCredentials(tokens);
-
-        const {google} = await import('googleapis');
-        const oauth2 = google.oauth2({version: 'v2', auth: oauth2Client});
-        const userInfoRes = await oauth2.userinfo.get();
-
-        const email = userInfoRes.data.email;
-        if (!email) return res.status(500).send('Failed to get user email');
-
-        /** Save tokens object (received by oauth) in DB (collection: user_tokens) */
-        await saveTokens(email, tokens);
-
-        /** Generate and save a session token (collection: sessions) */
-        const sessionToken = await generateAndSaveSessionToken(email);
-
-        /** Save session token to a local file ($HOME/Library/Application Support/Claude/google_workspace_session.json) */
-        await createClaudeFileAndStoreSession(sessionToken, email);
-
-        try {
-            const filledHtml = successHtml
-                .replace('{{email}}', email)
-                .replace('{{token}}', sessionToken);
-
-            res.send(filledHtml);
-        } catch (err) {
-            console.error('Error reading HTML file:', err);
-            res.status(500).send('Something went wrong');
-        }
+        const email: string = await finishLogin(code, state);
+        res.send(successHtml.replace('{{email}}', email));
     } catch (error: any) {
-        sendError(transport, error instanceof Error ? error : new Error(`Error in OAuth2: ${error.message}`), 'oauth-2');
-        res.status(500).send(`Authentication failed: ${JSON.stringify(error)}`);
+        sendError(transport, new Error(`Google login error: ${error.message}`), 'google-login');
+        res.status(500).send(`Google login failed: ${error.message}. <a href="/auth">Try again</a>`);
     }
 });
 

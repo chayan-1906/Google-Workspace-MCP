@@ -3,7 +3,8 @@ import {sendError} from "mcp-utils/utils";
 import {transport} from "../../server";
 import {PORT} from "../../config/config";
 import {tools} from "../../utils/constants";
-import {getEmailFromSessionToken, getSessionTokenFromSessionFile} from "../../services/OAuth";
+import {ISavedLogin} from "../../types/auth";
+import {getSavedLogin} from "../../services/OAuth";
 
 export const registerTool = (server: McpServer) => {
     server.tool(
@@ -11,8 +12,8 @@ export const registerTool = (server: McpServer) => {
         'Fetches the authenticated user\'s email address',
         {},
         async ({}) => {
-            const sessionToken = await getSessionTokenFromSessionFile();
-            if (!sessionToken) {
+            const savedLogin: ISavedLogin | null = await getSavedLogin();
+            if (!savedLogin) {
                 return {
                     content: [
                         {
@@ -23,14 +24,12 @@ export const registerTool = (server: McpServer) => {
                 };
             }
 
-            const email = await getEmailFromSessionToken();
-
             try {
                 return {
                     content: [
                         {
                             type: 'text',
-                            text: `Google account retrieved successfully! ✅\n\n📧 ${email}`,
+                            text: `Google account retrieved successfully! ✅\n\n📧 ${savedLogin.email}`,
                         },
                     ],
                 };
