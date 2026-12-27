@@ -46,11 +46,14 @@ const getDocContent = async (documentId: string, auth: Auth.OAuth2Client) => {
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.getDocContent,
-        'Retrieves the complete plain text content from a Google Docs document, including text from tables and other elements',
         {
-            documentId: z.string().describe('The ID for the Google Docs document to retrieve content from'),
+            description: 'Retrieves the complete plain text content from a Google Docs document, including text from tables and other elements',
+            inputSchema: {
+                documentId: z.string().describe('The ID for the Google Docs document to retrieve content from'),
+            },
+            annotations: {readOnlyHint: true},
         },
         async ({documentId}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

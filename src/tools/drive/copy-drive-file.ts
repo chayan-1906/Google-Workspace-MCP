@@ -34,13 +34,16 @@ const copyDriveFile = async (fileId: string, newName: string, auth: Auth.OAuth2C
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.copyDriveFile,
-        'Copies a file in Google Drive to a new location with a new name',
         {
-            fileId: z.string().describe('The ID of the file to copy'),
-            newName: z.string().describe('The name for the copied file'),
-            parentFolderId: z.string().optional().describe('Optional parent folder ID where the copied file will be placed'),
+            description: 'Copies a file in Google Drive to a new location with a new name',
+            inputSchema: {
+                fileId: z.string().describe('The ID of the file to copy'),
+                newName: z.string().describe('The name for the copied file'),
+                parentFolderId: z.string().optional().describe('Optional parent folder ID where the copied file will be placed'),
+            },
+            annotations: {destructiveHint: false},
         },
         async ({fileId, newName, parentFolderId}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

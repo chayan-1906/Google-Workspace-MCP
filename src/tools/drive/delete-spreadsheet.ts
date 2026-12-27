@@ -17,11 +17,14 @@ const deleteSpreadsheet = async (spreadsheetId: string, auth: Auth.OAuth2Client)
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.deleteSpreadsheet,
-        'Deletes a Google Spreadsheet from Drive permanently',
         {
-            spreadsheetId: z.string().describe('The ID of the spreadsheet to delete'),
+            description: 'Deletes a Google Spreadsheet from Drive permanently',
+            inputSchema: {
+                spreadsheetId: z.string().describe('The ID of the spreadsheet to delete'),
+            },
+            annotations: {destructiveHint: true},
         },
         async ({spreadsheetId}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

@@ -5,18 +5,14 @@ import {McpServer} from "@modelcontextprotocol/sdk/server/mcp.js";
 import {sendError} from "mcp-utils/utils";
 import {transport} from "../../server";
 import {tools} from "../../utils/constants";
+import {IDocMetadata} from "../../types/drive";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
 
-interface DocMetadata {
-    documentId: string;
-    documentName: string;
-}
-
-const getDocIdsByName = async (documentName: string, auth: Auth.OAuth2Client): Promise<DocMetadata[]> => {
+const getDocIdsByName = async (documentName: string, auth: Auth.OAuth2Client): Promise<IDocMetadata[]> => {
     const drive = GoogleApiClientFactory.createDriveClient(auth);
 
-    const matchingDocs: DocMetadata[] = [];
+    const matchingDocs: IDocMetadata[] = [];
 
     const response = await drive.files.list({
         q: `mimeType='application/vnd.google-apps.document' and name contains '${documentName}' and trashed=false`,
@@ -37,11 +33,14 @@ const getDocIdsByName = async (documentName: string, auth: Auth.OAuth2Client): P
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.getDocIdsByName,
-        'Finds the Google Doc IDs by doc name',
         {
-            documentName: z.string().describe('The name of the doc to find'),
+            description: 'Finds the Google Doc IDs by doc name',
+            inputSchema: {
+                documentName: z.string().describe('The name of the doc to find'),
+            },
+            annotations: {readOnlyHint: true},
         },
         async ({documentName}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

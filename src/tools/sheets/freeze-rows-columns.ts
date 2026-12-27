@@ -33,14 +33,17 @@ const freezeRowsColumns = async (spreadsheetId: string, sheetId: number, frozenR
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.freezeRowsColumns,
-        'Freezes specified number of rows and columns in a sheet in Google Spreadsheet',
         {
-            spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
-            sheetId: z.number().describe('The numeric ID of the sheet tab'),
-            frozenRowCount: z.number().min(0).default(1).describe('Number of rows to freeze from the top'),
-            frozenColumnCount: z.number().min(0).default(0).describe('Number of columns to freeze from the left'),
+            description: 'Freezes specified number of rows and columns in a sheet in Google Spreadsheet',
+            inputSchema: {
+                spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
+                sheetId: z.number().describe('The numeric ID of the sheet tab'),
+                frozenRowCount: z.number().min(0).default(1).describe('Number of rows to freeze from the top'),
+                frozenColumnCount: z.number().min(0).default(0).describe('Number of columns to freeze from the left'),
+            },
+            annotations: {destructiveHint: true},
         },
         async ({spreadsheetId, sheetId, frozenRowCount, frozenColumnCount}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

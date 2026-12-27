@@ -30,12 +30,15 @@ const clearAllCustomCellFormattingSheet = async (spreadsheetId: string, sheetId:
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.clearAllCustomCellFormattingSheet,
-        'Clears all custom cell formatting (like font, color, alignment) from the given Google Spreadsheet',
         {
-            spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
-            sheetId: z.number().describe('The sheet tab ID whose formatting should be cleared'),
+            description: 'Clears all custom cell formatting (like font, color, alignment) from the given Google Spreadsheet',
+            inputSchema: {
+                spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
+                sheetId: z.number().describe('The sheet tab ID whose formatting should be cleared'),
+            },
+            annotations: {destructiveHint: true},
         },
         async ({spreadsheetId, sheetId}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

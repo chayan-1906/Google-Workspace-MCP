@@ -35,12 +35,15 @@ const setDriveLinkPermission = async (fileId: string, role: string, auth: Auth.O
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.setDriveLinkPermission,
-        'Sets link sharing permissions for a Google Drive file (anyone with link can access)',
         {
-            fileId: z.string().describe('The ID of the file to set link permissions'),
-            role: z.enum(['reader', 'writer', 'commenter']).describe('Permission level for anyone with the link'),
+            description: 'Sets link sharing permissions for a Google Drive file (anyone with link can access)',
+            inputSchema: {
+                fileId: z.string().describe('The ID of the file to set link permissions'),
+                role: z.enum(['reader', 'writer', 'commenter']).describe('Permission level for anyone with the link'),
+            },
+            annotations: {destructiveHint: true},
         },
         async ({fileId, role}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

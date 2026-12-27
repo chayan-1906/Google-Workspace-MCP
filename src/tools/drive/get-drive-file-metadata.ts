@@ -33,11 +33,14 @@ const getDriveFileMetadata = async (fileId: string, auth: Auth.OAuth2Client) => 
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.getDriveFileMetadata,
-        'Gets detailed metadata for a Google Drive file',
         {
-            fileId: z.string().describe('The ID of the file to get metadata for'),
+            description: 'Gets detailed metadata for a Google Drive file',
+            inputSchema: {
+                fileId: z.string().describe('The ID of the file to get metadata for'),
+            },
+            annotations: {readOnlyHint: true},
         },
         async ({fileId}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

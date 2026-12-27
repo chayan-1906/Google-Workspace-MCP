@@ -45,15 +45,18 @@ const setListStyle = async (documentId: string, startIndex: number, endIndex: nu
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.setListStyle,
-        'Applies list formatting (bullets or numbering) to a range of text in a Google Doc',
         {
-            documentId: z.string().describe('The ID of the Google Doc'),
-            startIndex: z.number().describe('Start index of text range (0-based, inclusive)'),
-            endIndex: z.number().describe('End index of text range (0-based, exclusive)'),
-            listType: z.enum(['BULLET_DISC_CIRCLE_SQUARE', 'BULLET_DIAMONDX_ARROW3D_SQUARE', 'BULLET_CHECKBOX', 'BULLET_ARROW_DIAMOND_DISC', 'NUMBERED_DECIMAL_ALPHA_ROMAN', 'NUMBERED_DECIMAL_ALPHA_ROMAN_PARENS', 'NUMBERED_DECIMAL_NESTED', 'NUMBERED_UPPERALPHA_ALPHA_ROMAN', 'NUMBERED_UPPERROMAN_UPPERALPHA_DECIMAL', 'NONE']).describe('List style preset to apply, or NONE to remove list formatting'),
-            tabId: z.string().optional().describe('Tab ID if document has multiple tabs'),
+            description: 'Applies list formatting (bullets or numbering) to a range of text in a Google Doc',
+            inputSchema: {
+                documentId: z.string().describe('The ID of the Google Doc'),
+                startIndex: z.number().describe('Start index of text range (0-based, inclusive)'),
+                endIndex: z.number().describe('End index of text range (0-based, exclusive)'),
+                listType: z.enum(['BULLET_DISC_CIRCLE_SQUARE', 'BULLET_DIAMONDX_ARROW3D_SQUARE', 'BULLET_CHECKBOX', 'BULLET_ARROW_DIAMOND_DISC', 'NUMBERED_DECIMAL_ALPHA_ROMAN', 'NUMBERED_DECIMAL_ALPHA_ROMAN_PARENS', 'NUMBERED_DECIMAL_NESTED', 'NUMBERED_UPPERALPHA_ALPHA_ROMAN', 'NUMBERED_UPPERROMAN_UPPERALPHA_DECIMAL', 'NONE']).describe('List style preset to apply, or NONE to remove list formatting'),
+                tabId: z.string().optional().describe('Tab ID if document has multiple tabs'),
+            },
+            annotations: {destructiveHint: true},
         },
         async ({documentId, startIndex, endIndex, listType, tabId}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

@@ -40,15 +40,18 @@ const unshareSpreadsheet = async (spreadsheetId: string, emailAddresses: string[
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.unshareSpreadsheet,
-        'Unshares the spreadsheet from specific email addresses (ignores if not shared)',
         {
-            spreadsheetId: z.string().describe('The ID of the spreadsheet to share'),
-            emailAddresses: z.union([
-                z.literal('ALL'),
-                z.array(z.string().email()).min(1),
-            ]).describe('Email addresses to unshare the spreadsheet from, or "ALL" to remove all collaborators'),
+            description: 'Unshares the spreadsheet from specific email addresses (ignores if not shared)',
+            inputSchema: {
+                spreadsheetId: z.string().describe('The ID of the spreadsheet to share'),
+                emailAddresses: z.union([
+                    z.literal('ALL'),
+                    z.array(z.string().email()).min(1),
+                ]).describe('Email addresses to unshare the spreadsheet from, or "ALL" to remove all collaborators'),
+            },
+            annotations: {destructiveHint: true},
         },
         async ({spreadsheetId, emailAddresses}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

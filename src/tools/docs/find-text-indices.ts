@@ -4,23 +4,18 @@ import {OAuth2Client} from 'googleapis-common';
 import {McpServer} from "@modelcontextprotocol/sdk/server/mcp.js";
 import {sendError} from "mcp-utils/utils";
 import {transport} from "../../server";
+import {ITextMatch} from "../../types/docs";
 import {tools} from "../../utils/constants";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
 
-interface TextMatch {
-    startIndex: number;
-    endIndex: number;
-    text: string;
-}
-
-const findTextIndices = async (documentId: string, searchText: string, caseSensitive: boolean, auth: Auth.OAuth2Client): Promise<TextMatch[]> => {
+const findTextIndices = async (documentId: string, searchText: string, caseSensitive: boolean, auth: Auth.OAuth2Client): Promise<ITextMatch[]> => {
     const docs = GoogleApiClientFactory.createDocsClient(auth);
 
     const res = await docs.documents.get({documentId});
     const content = res.data.body?.content || [];
 
-    const matches: TextMatch[] = [];
+    const matches: ITextMatch[] = [];
     const searchPattern = caseSensitive ? searchText : searchText.toLowerCase();
 
     const processElements = (elements: any[]) => {
@@ -68,13 +63,16 @@ const findTextIndices = async (documentId: string, searchText: string, caseSensi
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.findTextIndices,
-        'Finds all indices of a character or word in a Google Docs document, similar to Google Docs Find tool',
         {
-            documentId: z.string().describe('The ID of the Google Docs document'),
-            searchText: z.string().describe('Text to search for'),
-            caseSensitive: z.boolean().optional().default(false).describe('Whether search should be case sensitive'),
+            description: 'Finds all indices of a character or word in a Google Docs document, similar to Google Docs Find tool',
+            inputSchema: {
+                documentId: z.string().describe('The ID of the Google Docs document'),
+                searchText: z.string().describe('Text to search for'),
+                caseSensitive: z.boolean().optional().default(false).describe('Whether search should be case sensitive'),
+            },
+            annotations: {readOnlyHint: true},
         },
         async ({documentId, searchText, caseSensitive = false}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

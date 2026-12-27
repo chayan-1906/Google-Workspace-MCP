@@ -33,12 +33,15 @@ const unfreezeRowsColumns = async (spreadsheetId: string, sheetId: number, auth:
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.unfreezeRowsColumns,
-        'Removes any frozen rows or columns from the Google Spreadsheet',
         {
-            spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
-            sheetId: z.number().describe('The numeric ID of the sheet tab'),
+            description: 'Removes any frozen rows or columns from the Google Spreadsheet',
+            inputSchema: {
+                spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
+                sheetId: z.number().describe('The numeric ID of the sheet tab'),
+            },
+            annotations: {destructiveHint: true},
         },
         async ({spreadsheetId, sheetId}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

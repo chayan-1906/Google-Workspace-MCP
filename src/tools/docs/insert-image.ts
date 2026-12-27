@@ -56,16 +56,19 @@ const insertImage = async (documentId: string, index: number, imageUri: string, 
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.insertImage,
-        'Inserts an image from a URL into a Google Docs document at a specified position. Supports both public URLs and data URIs',
         {
-            documentId: z.string().describe('The ID of the Google Doc'),
-            index: z.number().describe('The position index where the image should be inserted (0-based)'),
-            imageUri: z.string().url().describe('The URI of the image to insert. Must be a publicly accessible URL (http/https) or a data URI (data:image/png;base64,...)'),
-            width: z.number().positive().optional().describe('Optional width of the image in points (PT). If not specified, uses image natural width'),
-            height: z.number().positive().optional().describe('Optional height of the image in points (PT). If not specified, uses image natural height'),
-            tabId: z.string().optional().describe('Tab ID if document has multiple tabs'),
+            description: 'Inserts an image from a URL into a Google Docs document at a specified position. Supports both public URLs and data URIs',
+            inputSchema: {
+                documentId: z.string().describe('The ID of the Google Doc'),
+                index: z.number().describe('The position index where the image should be inserted (0-based)'),
+                imageUri: z.string().url().describe('The URI of the image to insert. Must be a publicly accessible URL (http/https) or a data URI (data:image/png;base64,...)'),
+                width: z.number().positive().optional().describe('Optional width of the image in points (PT). If not specified, uses image natural width'),
+                height: z.number().positive().optional().describe('Optional height of the image in points (PT). If not specified, uses image natural height'),
+                tabId: z.string().optional().describe('Tab ID if document has multiple tabs'),
+            },
+            annotations: {destructiveHint: false},
         },
         async ({documentId, index, imageUri, width, height, tabId}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

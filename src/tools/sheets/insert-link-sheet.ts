@@ -50,16 +50,19 @@ const insertLinkSheet = async (spreadsheetId: string, sheetId: number, rowIndex:
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.insertLinkSheetTab,
-        'Inserts a hyperlink into a specific cell in Google Spreadsheet',
         {
-            spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
-            sheetId: z.number().describe('The numeric ID of the sheet tab'),
-            rowIndex: z.number().describe('Row index (0-based)'),
-            columnIndex: z.number().describe('Column index (0-based)'),
-            url: z.string().url().describe('URL to link to'),
-            displayText: z.string().describe('Text to display in cell'),
+            description: 'Inserts a hyperlink into a specific cell in Google Spreadsheet',
+            inputSchema: {
+                spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
+                sheetId: z.number().describe('The numeric ID of the sheet tab'),
+                rowIndex: z.number().describe('Row index (0-based)'),
+                columnIndex: z.number().describe('Column index (0-based)'),
+                url: z.string().url().describe('URL to link to'),
+                displayText: z.string().describe('Text to display in cell'),
+            },
+            annotations: {destructiveHint: true},
         },
         async ({spreadsheetId, sheetId, rowIndex, columnIndex, url, displayText}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

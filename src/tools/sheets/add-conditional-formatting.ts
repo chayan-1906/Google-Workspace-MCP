@@ -54,23 +54,26 @@ const addConditionalFormatting = async (spreadsheetId: string, sheetId: number, 
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.addConditionalFormatting,
-        'Adds conditional formatting to a range in a Google Spreadsheet',
         {
-            spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
-            sheetId: z.number().describe('Numeric ID of the sheet tab'),
-            startRowIndex: z.number().describe('Start row index (inclusive)'),
-            endRowIndex: z.number().describe('End row index (exclusive)'),
-            startColumnIndex: z.number().describe('Start column index (inclusive)'),
-            endColumnIndex: z.number().describe('End column index (exclusive)'),
-            conditionValue: z.string().describe('Value to compare (e.g., 100)'),
-            conditionType: z.enum(['NUMBER_GREATER', 'NUMBER_GREATER_THAN_EQ', 'NUMBER_LESS', 'NUMBER_LESS_THAN_EQ', 'NUMBER_EQ', 'NUMBER_NOT_EQ', 'TEXT_CONTAINS', 'TEXT_NOT_CONTAINS', 'TEXT_STARTS_WITH', 'TEXT_ENDS_WITH', 'TEXT_EQ', 'TEXT_NOT_EQ', 'DATE_EQ', 'DATE_BEFORE', 'DATE_AFTER', 'DATE_ON_OR_BEFORE', 'DATE_ON_OR_AFTER', 'BLANK', 'NOT_BLANK', 'CUSTOM_FORMULA']).describe('The type of condition to apply'),
-            backgroundColor: z.object({
-                red: z.number(),
-                green: z.number(),
-                blue: z.number(),
-            }).describe('RGB background color for matched cells'),
+            description: 'Adds conditional formatting to a range in a Google Spreadsheet',
+            inputSchema: {
+                spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
+                sheetId: z.number().describe('Numeric ID of the sheet tab'),
+                startRowIndex: z.number().describe('Start row index (inclusive)'),
+                endRowIndex: z.number().describe('End row index (exclusive)'),
+                startColumnIndex: z.number().describe('Start column index (inclusive)'),
+                endColumnIndex: z.number().describe('End column index (exclusive)'),
+                conditionValue: z.string().describe('Value to compare (e.g., 100)'),
+                conditionType: z.enum(['NUMBER_GREATER', 'NUMBER_GREATER_THAN_EQ', 'NUMBER_LESS', 'NUMBER_LESS_THAN_EQ', 'NUMBER_EQ', 'NUMBER_NOT_EQ', 'TEXT_CONTAINS', 'TEXT_NOT_CONTAINS', 'TEXT_STARTS_WITH', 'TEXT_ENDS_WITH', 'TEXT_EQ', 'TEXT_NOT_EQ', 'DATE_EQ', 'DATE_BEFORE', 'DATE_AFTER', 'DATE_ON_OR_BEFORE', 'DATE_ON_OR_AFTER', 'BLANK', 'NOT_BLANK', 'CUSTOM_FORMULA']).describe('The type of condition to apply'),
+                backgroundColor: z.object({
+                    red: z.number(),
+                    green: z.number(),
+                    blue: z.number(),
+                }).describe('RGB background color for matched cells'),
+            },
+            annotations: {destructiveHint: false},
         },
         async ({spreadsheetId, sheetId, startRowIndex, endRowIndex, startColumnIndex, endColumnIndex, conditionValue, conditionType, backgroundColor}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

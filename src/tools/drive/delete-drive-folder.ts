@@ -22,11 +22,14 @@ const deleteDriveFolder = async (folderId: string, auth: Auth.OAuth2Client) => {
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.deleteDriveFolder,
-        'Permanently deletes a folder from Google Drive',
         {
-            folderId: z.string().describe('The ID of the folder to delete'),
+            description: 'Permanently deletes a folder from Google Drive',
+            inputSchema: {
+                folderId: z.string().describe('The ID of the folder to delete'),
+            },
+            annotations: {destructiveHint: true},
         },
         async ({folderId}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

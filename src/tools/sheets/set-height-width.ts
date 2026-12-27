@@ -35,16 +35,19 @@ const setHeightWidth = async (spreadsheetId: string, sheetId: number, startIndex
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.setHeightWidth,
-        'Sets row height or column width in a Google Spreadsheet',
         {
-            spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
-            sheetId: z.number().describe('The numeric ID of the sheet tab'),
-            startIndex: z.number().describe('Start index (inclusive)'),
-            endIndex: z.number().describe('End index (exclusive)'),
-            dimension: z.enum(['ROWS', 'COLUMNS']).describe('Target dimension'),
-            pixelSize: z.number().describe('Height or width in pixels'),
+            description: 'Sets row height or column width in a Google Spreadsheet',
+            inputSchema: {
+                spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
+                sheetId: z.number().describe('The numeric ID of the sheet tab'),
+                startIndex: z.number().describe('Start index (inclusive)'),
+                endIndex: z.number().describe('End index (exclusive)'),
+                dimension: z.enum(['ROWS', 'COLUMNS']).describe('Target dimension'),
+                pixelSize: z.number().describe('Height or width in pixels'),
+            },
+            annotations: {destructiveHint: true},
         },
         async ({spreadsheetId, sheetId, startIndex, endIndex, dimension, pixelSize}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

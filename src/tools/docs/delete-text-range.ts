@@ -32,20 +32,23 @@ const deleteTextRange = async (documentId: string, ranges: { startIndex: number;
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.deleteTextRange,
-        'Deletes specific content ranges in a Google Docs document using precomputed start and end indices',
         {
-            documentId: z.string().describe('The ID of the Google Docs document'),
-            ranges: z
-                .array(
-                    z.object({
-                        startIndex: z.number().describe('Inclusive index where deletion starts'),
-                        endIndex: z.number().describe('Exclusive index where deletion ends'),
-                    })
-                )
-                .min(1)
-                .describe('One or more index ranges where content should be deleted'),
+            description: 'Deletes specific content ranges in a Google Docs document using precomputed start and end indices',
+            inputSchema: {
+                documentId: z.string().describe('The ID of the Google Docs document'),
+                ranges: z
+                    .array(
+                        z.object({
+                            startIndex: z.number().describe('Inclusive index where deletion starts'),
+                            endIndex: z.number().describe('Exclusive index where deletion ends'),
+                        })
+                    )
+                    .min(1)
+                    .describe('One or more index ranges where content should be deleted'),
+            },
+            annotations: {destructiveHint: true},
         },
         async ({documentId, ranges}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

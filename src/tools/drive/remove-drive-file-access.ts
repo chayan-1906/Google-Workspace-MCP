@@ -38,12 +38,15 @@ const removeDriveFileAccess = async (fileId: string, emailOrPermissionId: string
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.removeDriveFileAccess,
-        'Removes access permissions for a specific user from a Google Drive file',
         {
-            fileId: z.string().describe('The ID of the file to remove access from'),
-            emailOrPermissionId: z.string().describe('Email address of user or permission ID to remove access'),
+            description: 'Removes access permissions for a specific user from a Google Drive file',
+            inputSchema: {
+                fileId: z.string().describe('The ID of the file to remove access from'),
+                emailOrPermissionId: z.string().describe('Email address of user or permission ID to remove access'),
+            },
+            annotations: {destructiveHint: true},
         },
         async ({fileId, emailOrPermissionId}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

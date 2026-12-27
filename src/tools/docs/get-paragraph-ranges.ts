@@ -5,15 +5,9 @@ import {McpServer} from "@modelcontextprotocol/sdk/server/mcp.js";
 import {sendError} from "mcp-utils/utils";
 import {transport} from "../../server";
 import {tools} from "../../utils/constants";
+import {IParagraphBoundary} from "../../types/docs";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
-
-interface ParagraphBoundary {
-    paragraphNumber: number;
-    startIndex: number;
-    endIndex: number;
-    content: string;
-}
 
 const extractTextWithIndices = (content: any[], baseIndex: number = 0): { text: string; totalLength: number } => {
     let text = '';
@@ -45,8 +39,8 @@ const extractTextWithIndices = (content: any[], baseIndex: number = 0): { text: 
     return {text, totalLength: text.length};
 }
 
-const getParagraphBoundaries = (fullText: string): ParagraphBoundary[] => {
-    const paragraphs: ParagraphBoundary[] = [];
+const getParagraphBoundaries = (fullText: string): IParagraphBoundary[] => {
+    const paragraphs: IParagraphBoundary[] = [];
     const lines = fullText.split('\n');
     let currentIndex = 0;
     let paragraphNumber = 1;
@@ -73,7 +67,7 @@ const getParagraphBoundaries = (fullText: string): ParagraphBoundary[] => {
     return paragraphs;
 }
 
-const getParagraphRanges = async (documentId: string, paragraphNumbers: number[], auth: Auth.OAuth2Client): Promise<{ paragraphs: ParagraphBoundary[]; ranges: { startIndex: number; endIndex: number }[] }> => {
+const getParagraphRanges = async (documentId: string, paragraphNumbers: number[], auth: Auth.OAuth2Client): Promise<{ paragraphs: IParagraphBoundary[]; ranges: { startIndex: number; endIndex: number }[] }> => {
     const docs = GoogleApiClientFactory.createDocsClient(auth);
 
     const res = await docs.documents.get({documentId});
@@ -89,12 +83,15 @@ const getParagraphRanges = async (documentId: string, paragraphNumbers: number[]
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.getParagraphRanges,
-        'Identifies paragraph boundaries and returns exact ranges for deletion',
         {
-            documentId: z.string().describe('The ID of the Google Docs document'),
-            paragraphNumbers: z.array(z.number().min(1)).describe('Array of paragraph numbers to get ranges for (1-based)'),
+            description: 'Identifies paragraph boundaries and returns exact ranges for deletion',
+            inputSchema: {
+                documentId: z.string().describe('The ID of the Google Docs document'),
+                paragraphNumbers: z.array(z.number().min(1)).describe('Array of paragraph numbers to get ranges for (1-based)'),
+            },
+            annotations: {readOnlyHint: true},
         },
         async ({documentId, paragraphNumbers}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

@@ -35,14 +35,17 @@ const deleteTable = async (documentId: string, tableStartIndex: number, tableEnd
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.deleteTable,
-        'Deletes a table from a Google Docs document by specifying its start and end index',
         {
-            documentId: z.string().describe('The ID of the Google Doc'),
-            tableStartIndex: z.number().describe('The start index of the table to delete'),
-            tableEndIndex: z.number().describe('The end index of the table to delete'),
-            tabId: z.string().optional().describe('Tab ID if document has multiple tabs'),
+            description: 'Deletes a table from a Google Docs document by specifying its start and end index',
+            inputSchema: {
+                documentId: z.string().describe('The ID of the Google Doc'),
+                tableStartIndex: z.number().describe('The start index of the table to delete'),
+                tableEndIndex: z.number().describe('The end index of the table to delete'),
+                tabId: z.string().optional().describe('Tab ID if document has multiple tabs'),
+            },
+            annotations: {destructiveHint: true},
         },
         async ({documentId, tableStartIndex, tableEndIndex, tabId}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

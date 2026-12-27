@@ -5,18 +5,14 @@ import {McpServer} from "@modelcontextprotocol/sdk/server/mcp.js";
 import {sendError} from "mcp-utils/utils";
 import {transport} from "../../server";
 import {tools} from "../../utils/constants";
+import {ISheetMetadata} from "../../types/drive";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
 
-interface SheetsMetadata {
-    sheetId: string;
-    sheetName: string;
-}
-
-const getSheetIdsByName = async (sheetName: string, auth: Auth.OAuth2Client): Promise<SheetsMetadata[]> => {
+const getSheetIdsByName = async (sheetName: string, auth: Auth.OAuth2Client): Promise<ISheetMetadata[]> => {
     const drive = GoogleApiClientFactory.createDriveClient(auth);
 
-    const matchingSheets: SheetsMetadata[] = [];
+    const matchingSheets: ISheetMetadata[] = [];
 
     // Escape single quotes for Google Drive API query
     const escapedSheetName = sheetName.replace(/'/g, "\\'");
@@ -40,11 +36,14 @@ const getSheetIdsByName = async (sheetName: string, auth: Auth.OAuth2Client): Pr
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.getSheetIdsByName,
-        'Finds the Google Spreadsheet IDs by spreadsheet name',
         {
-            sheetName: z.string().describe('The name of the spreadsheet to find'),
+            description: 'Finds the Google Spreadsheet IDs by spreadsheet name',
+            inputSchema: {
+                sheetName: z.string().describe('The name of the spreadsheet to find'),
+            },
+            annotations: {readOnlyHint: true},
         },
         async ({sheetName}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

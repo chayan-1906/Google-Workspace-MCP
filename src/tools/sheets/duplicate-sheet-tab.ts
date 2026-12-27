@@ -27,13 +27,16 @@ const duplicateSheetTab = async (spreadsheetId: string, sourceSheetId: number, n
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.duplicateSheetTab,
-        'Duplicates a sheet and assigns a new name in given Google Spreadsheet',
         {
-            spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
-            sourceSheetId: z.number().describe('ID of the sheet to duplicate'),
-            newSheetName: z.string().describe('Name for the new duplicated sheet'),
+            description: 'Duplicates a sheet and assigns a new name in given Google Spreadsheet',
+            inputSchema: {
+                spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
+                sourceSheetId: z.number().describe('ID of the sheet to duplicate'),
+                newSheetName: z.string().describe('Name for the new duplicated sheet'),
+            },
+            annotations: {destructiveHint: false},
         },
         async ({spreadsheetId, sourceSheetId, newSheetName}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

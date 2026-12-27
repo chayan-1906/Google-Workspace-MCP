@@ -20,12 +20,15 @@ const clearRanges = async (spreadsheetId: string, ranges: string[], auth: Auth.O
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.clearRanges,
-        'Clears certain ranges from a Google Spreadsheet',
         {
-            spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
-            ranges: z.array(z.string()).describe('List of ranges to clear, e.g., Sheet1!A1:B2'),
+            description: 'Clears certain ranges from a Google Spreadsheet',
+            inputSchema: {
+                spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
+                ranges: z.array(z.string()).describe('List of ranges to clear, e.g., Sheet1!A1:B2'),
+            },
+            annotations: {destructiveHint: true},
         },
         async ({spreadsheetId, ranges}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

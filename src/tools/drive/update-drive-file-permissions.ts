@@ -30,13 +30,16 @@ const updateDriveFilePermissions = async (fileId: string, email: string, role: s
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.updateDriveFilePermissions,
-        'Updates permissions for a specific user on a Google Drive file',
         {
-            fileId: z.string().describe('The ID of the file to update permissions for'),
-            email: z.string().describe('Email address of the user to grant permissions'),
-            role: z.enum(['reader', 'writer', 'commenter', 'owner']).describe('Permission level to grant'),
+            description: 'Updates permissions for a specific user on a Google Drive file',
+            inputSchema: {
+                fileId: z.string().describe('The ID of the file to update permissions for'),
+                email: z.string().describe('Email address of the user to grant permissions'),
+                role: z.enum(['reader', 'writer', 'commenter', 'owner']).describe('Permission level to grant'),
+            },
+            annotations: {destructiveHint: true},
         },
         async ({fileId, email, role}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

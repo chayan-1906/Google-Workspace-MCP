@@ -30,13 +30,16 @@ const renameSheetTab = async (spreadsheetId: string, sheetId: number, sheetName:
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.renameSheetTab,
-        'Renames a sheet tab in Google Spreadsheet',
         {
-            spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
-            sheetId: z.number().describe('Numeric ID of the sheet tab'),
-            sheetName: z.string().describe('New title for the sheet/tab'),
+            description: 'Renames a sheet tab in Google Spreadsheet',
+            inputSchema: {
+                spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
+                sheetId: z.number().describe('Numeric ID of the sheet tab'),
+                sheetName: z.string().describe('New title for the sheet/tab'),
+            },
+            annotations: {destructiveHint: true},
         },
         async ({spreadsheetId, sheetId, sheetName}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

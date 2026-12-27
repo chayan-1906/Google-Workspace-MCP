@@ -22,13 +22,16 @@ const updateSheetTabContent = async (spreadsheetId: string, range: string, value
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.updateSheetTabContent,
-        'Overwrites content in a specific Google Spreadsheet range',
         {
-            spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
-            range: z.string().describe('Range like Sheet1!A1:B2'),
-            values: z.array(z.array(z.string())).describe('2D array of values to write'),
+            description: 'Overwrites content in a specific Google Spreadsheet range',
+            inputSchema: {
+                spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
+                range: z.string().describe('Range like Sheet1!A1:B2'),
+                values: z.array(z.array(z.string())).describe('2D array of values to write'),
+            },
+            annotations: {destructiveHint: true},
         },
         async ({spreadsheetId, range, values}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

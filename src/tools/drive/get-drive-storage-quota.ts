@@ -29,10 +29,13 @@ const getDriveStorageQuota = async (auth: Auth.OAuth2Client) => {
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.getDriveStorageQuota,
-        'Gets Google Drive storage quota and usage information',
-        {},
+        {
+            description: 'Gets Google Drive storage quota and usage information',
+            inputSchema: {},
+            annotations: {readOnlyHint: true},
+        },
         async () => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);
             if (!oauth2Client) return response;

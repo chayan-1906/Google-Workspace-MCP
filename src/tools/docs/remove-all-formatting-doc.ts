@@ -73,14 +73,17 @@ const removeAllFormattingDoc = async (documentId: string, startIndex: number, en
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.removeAllFormattingDoc,
-        'Removes all text and paragraph formatting from a range in a Google Doc',
         {
-            documentId: z.string().describe('The ID of the Google Doc'),
-            startIndex: z.number().describe('Start index of text range (0-based, inclusive)'),
-            endIndex: z.number().describe('End index of text range (0-based, exclusive)'),
-            tabId: z.string().optional().describe('Tab ID if document has multiple tabs'),
+            description: 'Removes all text and paragraph formatting from a range in a Google Doc',
+            inputSchema: {
+                documentId: z.string().describe('The ID of the Google Doc'),
+                startIndex: z.number().describe('Start index of text range (0-based, inclusive)'),
+                endIndex: z.number().describe('End index of text range (0-based, exclusive)'),
+                tabId: z.string().optional().describe('Tab ID if document has multiple tabs'),
+            },
+            annotations: {destructiveHint: true},
         },
         async ({documentId, startIndex, endIndex, tabId}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

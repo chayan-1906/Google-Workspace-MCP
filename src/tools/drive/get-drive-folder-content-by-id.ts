@@ -5,14 +5,9 @@ import {McpServer} from "@modelcontextprotocol/sdk/server/mcp.js";
 import {sendError} from "mcp-utils/utils";
 import {transport} from "../../server";
 import {tools} from "../../utils/constants";
+import {IFolderItem} from "../../types/drive";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
-
-interface FolderMetadata {
-    fileId: string;
-    mimeType: string;
-    fileName: string;
-}
 
 function getReadableMimeType(mimeType: string): string {
     const map: Record<string, string> = {
@@ -24,7 +19,7 @@ function getReadableMimeType(mimeType: string): string {
     return map[mimeType] ?? mimeType ?? 'unknown';
 }
 
-const getDriveFolderContentById = async (folderId: string, auth: Auth.OAuth2Client): Promise<FolderMetadata[]> => {
+const getDriveFolderContentById = async (folderId: string, auth: Auth.OAuth2Client): Promise<IFolderItem[]> => {
     const drive = GoogleApiClientFactory.createDriveClient(auth);
 
     const response = await drive.files.list({
@@ -40,11 +35,14 @@ const getDriveFolderContentById = async (folderId: string, auth: Auth.OAuth2Clie
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.getDriveFolderContentById,
-        'Finds the Google Drive folder contents by folder ID',
         {
-            folderId: z.string().describe('The ID of the Google Drive folder to list contents from'),
+            description: 'Finds the Google Drive folder contents by folder ID',
+            inputSchema: {
+                folderId: z.string().describe('The ID of the Google Drive folder to list contents from'),
+            },
+            annotations: {readOnlyHint: true},
         },
         async ({folderId}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

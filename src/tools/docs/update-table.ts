@@ -166,18 +166,21 @@ const updateTable = async (documentId: string, tableStartIndex: number, operatio
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.updateTable,
-        'Updates a table in a Google Docs document by inserting/deleting rows/columns or updating cell content',
         {
-            documentId: z.string().describe('The ID of the Google Doc'),
-            tableStartIndex: z.number().describe('The start index of the table in the document'),
-            operation: z.enum(['insertRows', 'insertColumns', 'deleteRows', 'deleteColumns', 'updateCell']).describe('The operation to perform on the table'),
-            rowIndex: z.number().optional().describe('Row index (0-based, required for row operations and updateCell)'),
-            columnIndex: z.number().optional().describe('Column index (0-based, required for column operations and updateCell)'),
-            cellContent: z.string().optional().describe('New content for the cell (required for updateCell operation)'),
-            insertCount: z.number().min(1).optional().describe('Number of rows/columns to insert or delete (required for insert/delete operations, default: 1)'),
-            tabId: z.string().optional().describe('Tab ID if document has multiple tabs'),
+            description: 'Updates a table in a Google Docs document by inserting/deleting rows/columns or updating cell content',
+            inputSchema: {
+                documentId: z.string().describe('The ID of the Google Doc'),
+                tableStartIndex: z.number().describe('The start index of the table in the document'),
+                operation: z.enum(['insertRows', 'insertColumns', 'deleteRows', 'deleteColumns', 'updateCell']).describe('The operation to perform on the table'),
+                rowIndex: z.number().optional().describe('Row index (0-based, required for row operations and updateCell)'),
+                columnIndex: z.number().optional().describe('Column index (0-based, required for column operations and updateCell)'),
+                cellContent: z.string().optional().describe('New content for the cell (required for updateCell operation)'),
+                insertCount: z.number().min(1).optional().describe('Number of rows/columns to insert or delete (required for insert/delete operations, default: 1)'),
+                tabId: z.string().optional().describe('Tab ID if document has multiple tabs'),
+            },
+            annotations: {destructiveHint: true},
         },
         async ({documentId, tableStartIndex, operation, rowIndex, columnIndex, cellContent, insertCount, tabId}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

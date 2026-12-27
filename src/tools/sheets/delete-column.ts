@@ -31,14 +31,17 @@ const deleteColumn = async (spreadsheetId: string, sheetId: number, startIndex: 
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.deleteColumn,
-        'Deletes one or more columns in a sheet tab from Google Spreadsheet',
         {
-            spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
-            sheetId: z.number().describe('The numeric ID of the sheet tab'),
-            startIndex: z.number().describe('Zero-based start index of column(s) to delete'),
-            endIndex: z.number().describe('Zero-based end index (exclusive) of column(s) to delete'),
+            description: 'Deletes one or more columns in a sheet tab from Google Spreadsheet',
+            inputSchema: {
+                spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
+                sheetId: z.number().describe('The numeric ID of the sheet tab'),
+                startIndex: z.number().describe('Zero-based start index of column(s) to delete'),
+                endIndex: z.number().describe('Zero-based end index (exclusive) of column(s) to delete'),
+            },
+            annotations: {destructiveHint: true},
         },
         async ({spreadsheetId, sheetId, startIndex, endIndex}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

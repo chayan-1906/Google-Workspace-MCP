@@ -32,12 +32,15 @@ const createSpreadsheet = async (sheetName: string, auth: Auth.OAuth2Client, par
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.createSpreadsheet,
-        'Creates a new Google Spreadsheet in the specified Drive folder',
         {
-            sheetName: z.string().describe('The title of the new spreadsheet'),
-            parentFolderId: z.string().optional().describe('Optional parent folder ID to place the spreadsheet inside'),
+            description: 'Creates a new Google Spreadsheet in the specified Drive folder',
+            inputSchema: {
+                sheetName: z.string().describe('The title of the new spreadsheet'),
+                parentFolderId: z.string().optional().describe('Optional parent folder ID to place the spreadsheet inside'),
+            },
+            annotations: {destructiveHint: false},
         },
         async ({sheetName, parentFolderId}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

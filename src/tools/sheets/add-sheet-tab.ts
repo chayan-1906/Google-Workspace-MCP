@@ -28,12 +28,15 @@ const addSheetTab = async (spreadsheetId: string, sheetName: string, auth: Auth.
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.addSheetTab,
-        'Creates a new sheet tab in Google Spreadsheet',
         {
-            spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
-            sheetName: z.string().describe('The name of the sheet to be created'),
+            description: 'Creates a new sheet tab in Google Spreadsheet',
+            inputSchema: {
+                spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
+                sheetName: z.string().describe('The name of the sheet to be created'),
+            },
+            annotations: {destructiveHint: false},
         },
         async ({spreadsheetId, sheetName}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

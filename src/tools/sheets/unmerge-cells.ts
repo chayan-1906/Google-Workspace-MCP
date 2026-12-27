@@ -32,16 +32,19 @@ const unmergeCells = async (spreadsheetId: string, sheetId: number, startRowInde
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.unmergeCells,
-        'Unmerges cells in the given range on a Google Spreadsheet',
         {
-            spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
-            sheetId: z.number().describe('The numeric ID of the sheet tab'),
-            startRowIndex: z.number().describe('Start row index (inclusive)'),
-            endRowIndex: z.number().describe('End row index (exclusive)'),
-            startColumnIndex: z.number().describe('Start column index (inclusive)'),
-            endColumnIndex: z.number().describe('End column index (exclusive)'),
+            description: 'Unmerges cells in the given range on a Google Spreadsheet',
+            inputSchema: {
+                spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
+                sheetId: z.number().describe('The numeric ID of the sheet tab'),
+                startRowIndex: z.number().describe('Start row index (inclusive)'),
+                endRowIndex: z.number().describe('End row index (exclusive)'),
+                startColumnIndex: z.number().describe('Start column index (inclusive)'),
+                endColumnIndex: z.number().describe('End column index (exclusive)'),
+            },
+            annotations: {destructiveHint: true},
         },
         async ({spreadsheetId, sheetId, startRowIndex, endRowIndex, startColumnIndex, endColumnIndex}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

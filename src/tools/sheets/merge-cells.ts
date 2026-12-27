@@ -33,17 +33,20 @@ const mergeCells = async (spreadsheetId: string, sheetId: number, startRowIndex:
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.mergeCells,
-        'Merges a specified cell range in a sheet using a selected merge type in Google Spreadsheet',
         {
-            spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
-            sheetId: z.number().describe('The numeric ID of the sheet tab'),
-            startRowIndex: z.number().describe('Start row index (inclusive)'),
-            endRowIndex: z.number().describe('End row index (exclusive)'),
-            startColumnIndex: z.number().describe('Start column index (inclusive)'),
-            endColumnIndex: z.number().describe('End column index (exclusive)'),
-            mergeType: z.enum(['MERGE_ALL', 'MERGE_COLUMNS', 'MERGE_ROWS']).default('MERGE_ALL').describe('Merge strategy'),
+            description: 'Merges a specified cell range in a sheet using a selected merge type in Google Spreadsheet',
+            inputSchema: {
+                spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
+                sheetId: z.number().describe('The numeric ID of the sheet tab'),
+                startRowIndex: z.number().describe('Start row index (inclusive)'),
+                endRowIndex: z.number().describe('End row index (exclusive)'),
+                startColumnIndex: z.number().describe('Start column index (inclusive)'),
+                endColumnIndex: z.number().describe('End column index (exclusive)'),
+                mergeType: z.enum(['MERGE_ALL', 'MERGE_COLUMNS', 'MERGE_ROWS']).default('MERGE_ALL').describe('Merge strategy'),
+            },
+            annotations: {destructiveHint: true},
         },
         async ({spreadsheetId, sheetId, startRowIndex, endRowIndex, startColumnIndex, endColumnIndex, mergeType}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

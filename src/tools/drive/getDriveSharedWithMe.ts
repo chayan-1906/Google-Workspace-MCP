@@ -22,11 +22,14 @@ const getDriveSharedWithMe = async (auth: Auth.OAuth2Client, pageSize: number = 
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.getDriveSharedWithMe,
-        'Lists files shared with the authenticated user',
         {
-            pageSize: z.number().optional().default(10).describe('Number of files to return (max 100)'),
+            description: 'Lists files shared with the authenticated user',
+            inputSchema: {
+                pageSize: z.number().optional().default(10).describe('Number of files to return (max 100)'),
+            },
+            annotations: {readOnlyHint: true},
         },
         async ({pageSize}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

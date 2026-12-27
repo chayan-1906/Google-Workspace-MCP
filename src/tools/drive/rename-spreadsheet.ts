@@ -21,12 +21,15 @@ const renameSpreadsheet = async (spreadsheetId: string, sheetName: string, auth:
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.renameSpreadsheet,
-        'Renames an existing Google Spreadsheet by the spreadsheet ID',
         {
-            spreadsheetId: z.string().describe('The ID of the spreadsheet file to rename'),
-            sheetName: z.string().describe('The title of the new spreadsheet'),
+            description: 'Renames an existing Google Spreadsheet by the spreadsheet ID',
+            inputSchema: {
+                spreadsheetId: z.string().describe('The ID of the spreadsheet file to rename'),
+                sheetName: z.string().describe('The title of the new spreadsheet'),
+            },
+            annotations: {destructiveHint: true},
         },
         async ({spreadsheetId, sheetName}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

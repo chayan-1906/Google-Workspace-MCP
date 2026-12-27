@@ -17,11 +17,14 @@ const deleteDoc = async (documentId: string, auth: Auth.OAuth2Client) => {
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.deleteDoc,
-        'Deletes a Google Docs document',
         {
-            documentId: z.string().describe('The ID of the Google Doc to be deleted from Google Drive'),
+            description: 'Deletes a Google Docs document',
+            inputSchema: {
+                documentId: z.string().describe('The ID of the Google Doc to be deleted from Google Drive'),
+            },
+            annotations: {destructiveHint: true},
         },
         async ({documentId}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

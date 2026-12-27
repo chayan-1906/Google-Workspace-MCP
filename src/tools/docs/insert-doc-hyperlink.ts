@@ -83,15 +83,18 @@ const insertLinkInDoc = async (documentId: string, url: string, startIndex: numb
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.insertDocHyperlink,
-        'Adds a hyperlink to existing text in a Google Docs document. Links ALL occurrences of searchText or specific range',
         {
-            documentId: z.string().describe('The ID of the Google Docs document'),
-            url: z.string().describe('The URL to link to'),
-            startIndex: z.number().optional().describe('The start index of the text to link (0-based, inclusive)'),
-            endIndex: z.number().optional().describe('The end index of the text to link (0-based, exclusive)'),
-            searchText: z.string().optional().describe('Text to search for - links ALL occurrences found'),
+            description: 'Adds a hyperlink to existing text in a Google Docs document. Links ALL occurrences of searchText or specific range',
+            inputSchema: {
+                documentId: z.string().describe('The ID of the Google Docs document'),
+                url: z.string().describe('The URL to link to'),
+                startIndex: z.number().optional().describe('The start index of the text to link (0-based, inclusive)'),
+                endIndex: z.number().optional().describe('The end index of the text to link (0-based, exclusive)'),
+                searchText: z.string().optional().describe('Text to search for - links ALL occurrences found'),
+            },
+            annotations: {destructiveHint: true},
         },
         async ({documentId, url, startIndex, endIndex, searchText}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

@@ -25,11 +25,14 @@ const getDocMetadata = async (documentId: string, auth: Auth.OAuth2Client) => {
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.getDocMetadata,
-        'Fetches basic metadata for a Google Doc (title, timestamps, owners)',
         {
-            documentId: z.string().describe('The ID of the Google Doc'),
+            description: 'Fetches basic metadata for a Google Doc (title, timestamps, owners)',
+            inputSchema: {
+                documentId: z.string().describe('The ID of the Google Doc'),
+            },
+            annotations: {readOnlyHint: true},
         },
         async ({documentId}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

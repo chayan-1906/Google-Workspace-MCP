@@ -40,21 +40,24 @@ const protectCells = async (spreadsheetId: string, sheetId: number, ranges: {
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.protectCells,
-        'Adds a protected range to specific cells with a warning in a Google Spreadsheet',
         {
-            spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
-            sheetId: z.number().describe('Numeric ID of the sheet tab'),
-            ranges: z.array(
-                z.object({
-                    startRowIndex: z.number(),
-                    endRowIndex: z.number(),
-                    startColumnIndex: z.number(),
-                    endColumnIndex: z.number(),
-                })
-            ).describe('Array of ranges to protect'),
-            editorsEmails: z.array(z.string().email()).describe('Emails of users allowed to edit'),
+            description: 'Adds a protected range to specific cells with a warning in a Google Spreadsheet',
+            inputSchema: {
+                spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
+                sheetId: z.number().describe('Numeric ID of the sheet tab'),
+                ranges: z.array(
+                    z.object({
+                        startRowIndex: z.number(),
+                        endRowIndex: z.number(),
+                        startColumnIndex: z.number(),
+                        endColumnIndex: z.number(),
+                    })
+                ).describe('Array of ranges to protect'),
+                editorsEmails: z.array(z.string().email()).describe('Emails of users allowed to edit'),
+            },
+            annotations: {destructiveHint: false},
         },
         async ({spreadsheetId, sheetId, ranges, editorsEmails}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

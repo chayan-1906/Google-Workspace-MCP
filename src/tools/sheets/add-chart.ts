@@ -114,22 +114,25 @@ const addChart = async (spreadsheetId: string, sheetId: number, chartTitle: stri
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.addChart,
-        'Adds a chart to the specified sheet in Google Spreadsheet',
         {
-            spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
-            sheetId: z.number().describe('Numeric ID of the sheet tab to insert the chart in'),
-            chartTitle: z.string().describe('Chart title'),
-            chartType: z.enum(['COLUMN', 'BAR', 'LINE', 'AREA', 'SCATTER', 'STEPPED_AREA', 'PIE']).describe('Type of the chart to create'),
-            startRowIndex: z.number().describe('The starting row index (0-based) of the data range to be used for the chart'),
-            endRowIndex: z.number().describe('The ending row index (0-based) of the data range to be used for the chart (Exclusive)'),
-            xAxisColumnIndex: z.number().describe('Index of the column to use as X-axis'),
-            yAxisColumnIndices: z.array(z.number()).describe('Array of column indices to use as Y-axis'),
-            anchorRowIndex: z.number().describe('Row index to place the chart'),
-            anchorColumnIndex: z.number().describe('Column index to place the chart'),
-            widthPixels: z.number().describe('The width of the chart in pixels. Determines how wide the chart appears on the sheet'),
-            heightPixels: z.number().describe('The height of the chart in pixels. Determines how tall the chart appears on the sheet'),
+            description: 'Adds a chart to the specified sheet in Google Spreadsheet',
+            inputSchema: {
+                spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
+                sheetId: z.number().describe('Numeric ID of the sheet tab to insert the chart in'),
+                chartTitle: z.string().describe('Chart title'),
+                chartType: z.enum(['COLUMN', 'BAR', 'LINE', 'AREA', 'SCATTER', 'STEPPED_AREA', 'PIE']).describe('Type of the chart to create'),
+                startRowIndex: z.number().describe('The starting row index (0-based) of the data range to be used for the chart'),
+                endRowIndex: z.number().describe('The ending row index (0-based) of the data range to be used for the chart (Exclusive)'),
+                xAxisColumnIndex: z.number().describe('Index of the column to use as X-axis'),
+                yAxisColumnIndices: z.array(z.number()).describe('Array of column indices to use as Y-axis'),
+                anchorRowIndex: z.number().describe('Row index to place the chart'),
+                anchorColumnIndex: z.number().describe('Column index to place the chart'),
+                widthPixels: z.number().describe('The width of the chart in pixels. Determines how wide the chart appears on the sheet'),
+                heightPixels: z.number().describe('The height of the chart in pixels. Determines how tall the chart appears on the sheet'),
+            },
+            annotations: {destructiveHint: false},
         },
         async ({spreadsheetId, sheetId, chartTitle, chartType, startRowIndex, endRowIndex, xAxisColumnIndex, yAxisColumnIndices, anchorRowIndex, anchorColumnIndex, widthPixels, heightPixels}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

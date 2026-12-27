@@ -27,13 +27,16 @@ const searchDriveFiles = async (query: string, auth: Auth.OAuth2Client, pageSize
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.searchDriveFiles,
-        'Searches for files in Google Drive using query parameters',
         {
-            query: z.string().describe('Search query (e.g., "name contains \'report\'" or "modifiedTime > \'2024-01-01\'")'),
-            pageSize: z.number().optional().default(10).describe('Number of results to return (max 100)'),
-            mimeType: z.string().optional().describe('Filter by specific MIME type (e.g., "application/pdf")'),
+            description: 'Searches for files in Google Drive using query parameters',
+            inputSchema: {
+                query: z.string().describe('Search query (e.g., "name contains \'report\'" or "modifiedTime > \'2024-01-01\'")'),
+                pageSize: z.number().optional().default(10).describe('Number of results to return (max 100)'),
+                mimeType: z.string().optional().describe('Filter by specific MIME type (e.g., "application/pdf")'),
+            },
+            annotations: {readOnlyHint: true},
         },
         async ({query, pageSize, mimeType}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

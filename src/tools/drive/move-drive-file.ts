@@ -34,12 +34,15 @@ const moveDriveFile = async (fileId: string, newParentFolderId: string, auth: Au
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.moveDriveFile,
-        'Moves a file to a different folder in Google Drive',
         {
-            fileId: z.string().describe('The ID of the file to move'),
-            newParentFolderId: z.string().describe('The ID of the destination folder'),
+            description: 'Moves a file to a different folder in Google Drive',
+            inputSchema: {
+                fileId: z.string().describe('The ID of the file to move'),
+                newParentFolderId: z.string().describe('The ID of the destination folder'),
+            },
+            annotations: {destructiveHint: true},
         },
         async ({fileId, newParentFolderId}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

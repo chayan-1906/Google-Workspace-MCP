@@ -32,13 +32,16 @@ const insertColumn = async (spreadsheetId: string, sheetId: number, columnIndex:
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.insertColumn,
-        'Inserts a new column in a sheet at a specific position in Google Spreadsheet',
         {
-            spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
-            sheetId: z.number().describe('The numeric ID of the sheet tab'),
-            columnIndex: z.number().describe('Zero-based column index to insert at'),
+            description: 'Inserts a new column in a sheet at a specific position in Google Spreadsheet',
+            inputSchema: {
+                spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
+                sheetId: z.number().describe('The numeric ID of the sheet tab'),
+                columnIndex: z.number().describe('Zero-based column index to insert at'),
+            },
+            annotations: {destructiveHint: false},
         },
         async ({spreadsheetId, sheetId, columnIndex}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

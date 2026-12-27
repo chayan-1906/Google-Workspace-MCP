@@ -5,23 +5,11 @@ import {McpServer} from "@modelcontextprotocol/sdk/server/mcp.js";
 import {sendError} from "mcp-utils/utils";
 import {transport} from "../../server";
 import {tools} from "../../utils/constants";
+import {IFormattingInfo} from "../../types/docs";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
 
-interface FormattingInfo {
-    textStyles: any[];
-    paragraphStyles: any[];
-    lists: any[];
-    namedStyles: any;
-    summary: {
-        totalElements: number;
-        textStylesCount: number;
-        paragraphStylesCount: number;
-        listsCount: number;
-    };
-}
-
-const extractFormattingFromContent = (content: any[], startIndex: number = 0): FormattingInfo => {
+const extractFormattingFromContent = (content: any[], startIndex: number = 0): IFormattingInfo => {
     const textStyles: any[] = [];
     const paragraphStyles: any[] = [];
     const lists: any[] = [];
@@ -98,7 +86,7 @@ const extractFormattingFromContent = (content: any[], startIndex: number = 0): F
     };
 }
 
-const formatFormattingReport = (formattingInfo: FormattingInfo, documentId: string): string => {
+const formatFormattingReport = (formattingInfo: IFormattingInfo,documentId: string): string => {
     let report = `# Formatting Report for Document: ${documentId}\n\n`;
 
     report += `## Summary\n`;
@@ -195,11 +183,14 @@ const getAllCustomFormattingDoc = async (documentId: string, auth: Auth.OAuth2Cl
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.getAllCustomFormattingDoc,
-        'Retrieves all custom formatting information from a Google Docs document, including text styles, paragraph styles, lists, and formatting details',
         {
-            documentId: z.string().describe('The ID of the Google Doc to analyze for formatting'),
+            description: 'Retrieves all custom formatting information from a Google Docs document, including text styles, paragraph styles, lists, and formatting details',
+            inputSchema: {
+                documentId: z.string().describe('The ID of the Google Doc to analyze for formatting'),
+            },
+            annotations: {readOnlyHint: true},
         },
         async ({documentId}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

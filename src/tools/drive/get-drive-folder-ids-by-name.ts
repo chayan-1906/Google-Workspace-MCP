@@ -5,18 +5,14 @@ import {McpServer} from "@modelcontextprotocol/sdk/server/mcp.js";
 import {sendError} from "mcp-utils/utils";
 import {transport} from "../../server";
 import {tools} from "../../utils/constants";
+import {IFolderMetadata} from "../../types/drive";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
 
-interface FolderMetadata {
-    folderId: string;
-    folderName: string;
-}
-
-const getDriveFolderIdsByName = async (folderName: string, auth: Auth.OAuth2Client): Promise<FolderMetadata[]> => {
+const getDriveFolderIdsByName = async (folderName: string, auth: Auth.OAuth2Client): Promise<IFolderMetadata[]> => {
     const drive = GoogleApiClientFactory.createDriveClient(auth);
 
-    const matchingFolders: FolderMetadata[] = [];
+    const matchingFolders: IFolderMetadata[] = [];
 
     const response = await drive.files.list({
         q: `mimeType='application/vnd.google-apps.folder' and name contains '${folderName}' and trashed=false`,
@@ -37,11 +33,14 @@ const getDriveFolderIdsByName = async (folderName: string, auth: Auth.OAuth2Clie
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.getDriveFolderIdsByName,
-        'Finds the Google Drive folder IDs by folder name',
         {
-            folderName: z.string().describe('The name of the Google Drive folder to find'),
+            description: 'Finds the Google Drive folder IDs by folder name',
+            inputSchema: {
+                folderName: z.string().describe('The name of the Google Drive folder to find'),
+            },
+            annotations: {readOnlyHint: true},
         },
         async ({folderName}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

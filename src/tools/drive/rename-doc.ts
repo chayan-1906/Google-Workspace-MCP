@@ -20,12 +20,15 @@ const renameDoc = async (documentId: string, documentName: string, auth: Auth.OA
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.renameDoc,
-        'Renames a Google Docs document',
         {
-            documentId: z.string().describe('The ID of the Google Docs document to rename'),
-            documentName: z.string().describe('The new title of the document'),
+            description: 'Renames a Google Docs document',
+            inputSchema: {
+                documentId: z.string().describe('The ID of the Google Docs document to rename'),
+                documentName: z.string().describe('The new title of the document'),
+            },
+            annotations: {destructiveHint: true},
         },
         async ({documentId, documentName}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

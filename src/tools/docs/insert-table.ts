@@ -36,15 +36,18 @@ const insertTable = async (documentId: string, index: number, rows: number, colu
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.insertTable,
-        'Inserts a table with specified rows and columns at a given position in a Google Docs document',
         {
-            documentId: z.string().describe('The ID of the Google Doc'),
-            index: z.number().describe('The position index where the table should be inserted (0-based)'),
-            rows: z.number().min(1).max(20).describe('Number of rows for the table (1-20)'),
-            columns: z.number().min(1).max(20).describe('Number of columns for the table (1-20)'),
-            tabId: z.string().optional().describe('Tab ID if document has multiple tabs'),
+            description: 'Inserts a table with specified rows and columns at a given position in a Google Docs document',
+            inputSchema: {
+                documentId: z.string().describe('The ID of the Google Doc'),
+                index: z.number().describe('The position index where the table should be inserted (0-based)'),
+                rows: z.number().min(1).max(20).describe('Number of rows for the table (1-20)'),
+                columns: z.number().min(1).max(20).describe('Number of columns for the table (1-20)'),
+                tabId: z.string().optional().describe('Tab ID if document has multiple tabs'),
+            },
+            annotations: {destructiveHint: false},
         },
         async ({documentId, index, rows, columns, tabId}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

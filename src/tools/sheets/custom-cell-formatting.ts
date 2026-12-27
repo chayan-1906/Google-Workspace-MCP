@@ -127,84 +127,87 @@ const customCellFormatting = async (spreadsheetId: string, sheetId: number, star
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.customCellFormatting,
-        'Applies custom formatting to a specified cell range in a Google Spreadsheet',
         {
-            spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
-            sheetId: z.number().describe('Numeric ID of the sheet tab'),
-            startRowIndex: z.number().describe('Start row index (inclusive)'),
-            endRowIndex: z.number().describe('End row index (exclusive)'),
-            startColumnIndex: z.number().describe('Start column index (inclusive)'),
-            endColumnIndex: z.number().describe('End column index (exclusive)'),
-            formatting: z.object({
-                bold: z.boolean().optional().describe('Make text bold'),
-                italic: z.boolean().optional().describe('Make text italic'),
-                strikethrough: z.boolean().optional().describe('Apply strikethrough'),
-                underline: z.boolean().optional().describe('Apply underline'),
-                fontSize: z.number().optional().describe('Font size in points'),
-                fontFamily: z.string().optional().describe('Font family name'),
-                foregroundColor: z.object({
-                    red: z.number().min(0).max(1),
-                    green: z.number().min(0).max(1),
-                    blue: z.number().min(0).max(1),
-                    alpha: z.number().min(0).max(1).optional()
-                }).optional().describe('Text color (RGB values 0-1)'),
-                backgroundColor: z.object({
-                    red: z.number().min(0).max(1),
-                    green: z.number().min(0).max(1),
-                    blue: z.number().min(0).max(1),
-                    alpha: z.number().min(0).max(1).optional()
-                }).optional().describe('Background color (RGB values 0-1)'),
-                horizontalAlignment: z.enum(['LEFT', 'CENTER', 'RIGHT']).optional().describe('Horizontal text alignment'),
-                verticalAlignment: z.enum(['TOP', 'MIDDLE', 'BOTTOM']).optional().describe('Vertical text alignment'),
-                wrapStrategy: z.enum(['OVERFLOW_CELL', 'LEGACY_WRAP', 'CLIP', 'WRAP']).optional().describe('Text wrapping strategy'),
-                textRotation: z.union([
-                    z.number().min(-90).max(90).describe('Rotation angle in degrees'),
-                    z.object({
-                        angle: z.number().min(-90).max(90),
-                        vertical: z.boolean().optional()
-                    })
-                ]).optional().describe('Text rotation configuration'),
-                borders: z.object({
-                    top: z.object({
-                        style: z.enum(['NONE', 'DOTTED', 'DASHED', 'SOLID', 'SOLID_MEDIUM', 'SOLID_THICK', 'DOUBLE']),
-                        color: z.object({
-                            red: z.number().min(0).max(1),
-                            green: z.number().min(0).max(1),
-                            blue: z.number().min(0).max(1)
+            description: 'Applies custom formatting to a specified cell range in a Google Spreadsheet',
+            inputSchema: {
+                spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
+                sheetId: z.number().describe('Numeric ID of the sheet tab'),
+                startRowIndex: z.number().describe('Start row index (inclusive)'),
+                endRowIndex: z.number().describe('End row index (exclusive)'),
+                startColumnIndex: z.number().describe('Start column index (inclusive)'),
+                endColumnIndex: z.number().describe('End column index (exclusive)'),
+                formatting: z.object({
+                    bold: z.boolean().optional().describe('Make text bold'),
+                    italic: z.boolean().optional().describe('Make text italic'),
+                    strikethrough: z.boolean().optional().describe('Apply strikethrough'),
+                    underline: z.boolean().optional().describe('Apply underline'),
+                    fontSize: z.number().optional().describe('Font size in points'),
+                    fontFamily: z.string().optional().describe('Font family name'),
+                    foregroundColor: z.object({
+                        red: z.number().min(0).max(1),
+                        green: z.number().min(0).max(1),
+                        blue: z.number().min(0).max(1),
+                        alpha: z.number().min(0).max(1).optional()
+                    }).optional().describe('Text color (RGB values 0-1)'),
+                    backgroundColor: z.object({
+                        red: z.number().min(0).max(1),
+                        green: z.number().min(0).max(1),
+                        blue: z.number().min(0).max(1),
+                        alpha: z.number().min(0).max(1).optional()
+                    }).optional().describe('Background color (RGB values 0-1)'),
+                    horizontalAlignment: z.enum(['LEFT', 'CENTER', 'RIGHT']).optional().describe('Horizontal text alignment'),
+                    verticalAlignment: z.enum(['TOP', 'MIDDLE', 'BOTTOM']).optional().describe('Vertical text alignment'),
+                    wrapStrategy: z.enum(['OVERFLOW_CELL', 'LEGACY_WRAP', 'CLIP', 'WRAP']).optional().describe('Text wrapping strategy'),
+                    textRotation: z.union([
+                        z.number().min(-90).max(90).describe('Rotation angle in degrees'),
+                        z.object({
+                            angle: z.number().min(-90).max(90),
+                            vertical: z.boolean().optional()
+                        })
+                    ]).optional().describe('Text rotation configuration'),
+                    borders: z.object({
+                        top: z.object({
+                            style: z.enum(['NONE', 'DOTTED', 'DASHED', 'SOLID', 'SOLID_MEDIUM', 'SOLID_THICK', 'DOUBLE']),
+                            color: z.object({
+                                red: z.number().min(0).max(1),
+                                green: z.number().min(0).max(1),
+                                blue: z.number().min(0).max(1)
+                            }).optional()
+                        }).optional(),
+                        bottom: z.object({
+                            style: z.enum(['NONE', 'DOTTED', 'DASHED', 'SOLID', 'SOLID_MEDIUM', 'SOLID_THICK', 'DOUBLE']),
+                            color: z.object({
+                                red: z.number().min(0).max(1),
+                                green: z.number().min(0).max(1),
+                                blue: z.number().min(0).max(1)
+                            }).optional()
+                        }).optional(),
+                        left: z.object({
+                            style: z.enum(['NONE', 'DOTTED', 'DASHED', 'SOLID', 'SOLID_MEDIUM', 'SOLID_THICK', 'DOUBLE']),
+                            color: z.object({
+                                red: z.number().min(0).max(1),
+                                green: z.number().min(0).max(1),
+                                blue: z.number().min(0).max(1)
+                            }).optional()
+                        }).optional(),
+                        right: z.object({
+                            style: z.enum(['NONE', 'DOTTED', 'DASHED', 'SOLID', 'SOLID_MEDIUM', 'SOLID_THICK', 'DOUBLE']),
+                            color: z.object({
+                                red: z.number().min(0).max(1),
+                                green: z.number().min(0).max(1),
+                                blue: z.number().min(0).max(1)
+                            }).optional()
                         }).optional()
-                    }).optional(),
-                    bottom: z.object({
-                        style: z.enum(['NONE', 'DOTTED', 'DASHED', 'SOLID', 'SOLID_MEDIUM', 'SOLID_THICK', 'DOUBLE']),
-                        color: z.object({
-                            red: z.number().min(0).max(1),
-                            green: z.number().min(0).max(1),
-                            blue: z.number().min(0).max(1)
-                        }).optional()
-                    }).optional(),
-                    left: z.object({
-                        style: z.enum(['NONE', 'DOTTED', 'DASHED', 'SOLID', 'SOLID_MEDIUM', 'SOLID_THICK', 'DOUBLE']),
-                        color: z.object({
-                            red: z.number().min(0).max(1),
-                            green: z.number().min(0).max(1),
-                            blue: z.number().min(0).max(1)
-                        }).optional()
-                    }).optional(),
-                    right: z.object({
-                        style: z.enum(['NONE', 'DOTTED', 'DASHED', 'SOLID', 'SOLID_MEDIUM', 'SOLID_THICK', 'DOUBLE']),
-                        color: z.object({
-                            red: z.number().min(0).max(1),
-                            green: z.number().min(0).max(1),
-                            blue: z.number().min(0).max(1)
-                        }).optional()
-                    }).optional()
-                }).optional().describe('Cell borders configuration'),
-                numberFormat: z.object({
-                    type: z.enum(['TEXT', 'NUMBER', 'PERCENT', 'CURRENCY', 'DATE', 'TIME', 'DATE_TIME', 'SCIENTIFIC']),
-                    pattern: z.string().optional()
-                }).optional().describe('Number format configuration')
-            }).describe('Formatting options to apply'),
+                    }).optional().describe('Cell borders configuration'),
+                    numberFormat: z.object({
+                        type: z.enum(['TEXT', 'NUMBER', 'PERCENT', 'CURRENCY', 'DATE', 'TIME', 'DATE_TIME', 'SCIENTIFIC']),
+                        pattern: z.string().optional()
+                    }).optional().describe('Number format configuration')
+                }).describe('Formatting options to apply'),
+            },
+            annotations: {destructiveHint: true},
         },
         async ({spreadsheetId, sheetId, startRowIndex, endRowIndex, startColumnIndex, endColumnIndex, formatting}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

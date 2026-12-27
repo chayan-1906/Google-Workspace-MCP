@@ -61,20 +61,23 @@ const exportAndSaveDoc = async (fileId: string, mimeType: string, auth: Auth.OAu
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.exportDoc,
-        'Exports a Google Doc to specified format and saves it in the same Drive folder',
         {
-            fileId: z.string().describe('The ID of the Google Doc to export'),
-            mimeType: z.enum([
-                'application/pdf',
-                'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-                'text/plain',
-                'text/html',
-                'application/rtf',
-                'application/vnd.oasis.opendocument.text',
-                'application/epub+zip',
-            ]).describe('Export format: PDF, DOCX, TXT, HTML, RTF, ODT, or EPUB'),
+            description: 'Exports a Google Doc to specified format and saves it in the same Drive folder',
+            inputSchema: {
+                fileId: z.string().describe('The ID of the Google Doc to export'),
+                mimeType: z.enum([
+                    'application/pdf',
+                    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                    'text/plain',
+                    'text/html',
+                    'application/rtf',
+                    'application/vnd.oasis.opendocument.text',
+                    'application/epub+zip',
+                ]).describe('Export format: PDF, DOCX, TXT, HTML, RTF, ODT, or EPUB'),
+            },
+            annotations: {destructiveHint: false},
         },
         async ({fileId, mimeType}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

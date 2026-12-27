@@ -34,40 +34,43 @@ const filterSheet = async (spreadsheetId: string, sheetId: number, startRowIndex
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.filterSheet,
-        'Applies filterSheet view to a specified cell range in Google Spreadsheet',
         {
-            spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
-            sheetId: z.number().describe('The numeric ID of the sheet tab'),
-            startRowIndex: z.number().describe('Start row index (inclusive)'),
-            criteria: z.record(
-                z.string(),
-                z.object({
-                    condition: z.object({
-                        type: z.enum([
-                            'TEXT_EQ',
-                            'TEXT_NOT_EQ',
-                            'NUMBER_EQ',
-                            'NUMBER_GT',
-                            'NUMBER_LT',
-                            'BOOLEAN_EQ',
-                            'DATE_BEFORE',
-                            'DATE_AFTER',
-                            'DATE_EQ',
-                            'TEXT_CONTAINS',
-                            'TEXT_NOT_CONTAINS',
-                        ]),
-                        values: z
-                            .array(
-                                z.object({
-                                    userEnteredValue: z.string(),
-                                })
-                            )
-                            .min(1),
-                    }),
-                })
-            ).describe('Filter criteria per column index'),
+            description: 'Applies filterSheet view to a specified cell range in Google Spreadsheet',
+            inputSchema: {
+                spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
+                sheetId: z.number().describe('The numeric ID of the sheet tab'),
+                startRowIndex: z.number().describe('Start row index (inclusive)'),
+                criteria: z.record(
+                    z.string(),
+                    z.object({
+                        condition: z.object({
+                            type: z.enum([
+                                'TEXT_EQ',
+                                'TEXT_NOT_EQ',
+                                'NUMBER_EQ',
+                                'NUMBER_GT',
+                                'NUMBER_LT',
+                                'BOOLEAN_EQ',
+                                'DATE_BEFORE',
+                                'DATE_AFTER',
+                                'DATE_EQ',
+                                'TEXT_CONTAINS',
+                                'TEXT_NOT_CONTAINS',
+                            ]),
+                            values: z
+                                .array(
+                                    z.object({
+                                        userEnteredValue: z.string(),
+                                    })
+                                )
+                                .min(1),
+                        }),
+                    })
+                ).describe('Filter criteria per column index'),
+            },
+            annotations: {destructiveHint: true},
         },
         async ({spreadsheetId, sheetId, startRowIndex, criteria}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

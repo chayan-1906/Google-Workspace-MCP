@@ -33,12 +33,15 @@ const clearAllConditionalFormatting = async (spreadsheetId: string, sheetId: num
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.clearAllConditionalFormatting,
-        'Clears all conditional formatting rules in a sheet tab in Google Spreadsheet',
         {
-            spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
-            sheetId: z.number().describe('Numeric ID of the sheet tab'),
+            description: 'Clears all conditional formatting rules in a sheet tab in Google Spreadsheet',
+            inputSchema: {
+                spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
+                sheetId: z.number().describe('Numeric ID of the sheet tab'),
+            },
+            annotations: {destructiveHint: true},
         },
         async ({spreadsheetId, sheetId}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

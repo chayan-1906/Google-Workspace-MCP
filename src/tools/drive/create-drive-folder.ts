@@ -33,12 +33,15 @@ const createDriveFolder = async (name: string, auth: Auth.OAuth2Client, parentFo
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.createDriveFolder,
-        'Creates a new folder in Google Drive',
         {
-            name: z.string().describe('The name of the folder to create'),
-            parentFolderId: z.string().optional().describe('Optional parent folder ID to create the folder inside'),
+            description: 'Creates a new folder in Google Drive',
+            inputSchema: {
+                name: z.string().describe('The name of the folder to create'),
+                parentFolderId: z.string().optional().describe('Optional parent folder ID to create the folder inside'),
+            },
+            annotations: {destructiveHint: false},
         },
         async ({name, parentFolderId}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

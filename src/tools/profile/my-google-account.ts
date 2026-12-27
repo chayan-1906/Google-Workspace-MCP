@@ -7,10 +7,13 @@ import {ISavedLogin} from "../../types/auth";
 import {getSavedLogin} from "../../services/OAuth";
 
 export const registerTool = (server: McpServer) => {
-    server.tool(
+    server.registerTool(
         tools.myGoogleAccount,
-        'Fetches the authenticated user\'s email address',
-        {},
+        {
+            description: 'Fetches the authenticated user\'s email address',
+            inputSchema: {},
+            annotations: {readOnlyHint: true},
+        },
         async ({}) => {
             const savedLogin: ISavedLogin | null = await getSavedLogin();
             if (!savedLogin) {

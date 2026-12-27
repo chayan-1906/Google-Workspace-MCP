@@ -36,28 +36,31 @@ const sortSheet = async (spreadsheetId: string, sheetId: number, startRowIndex: 
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.sortSheet,
-        'Sorts a row range by one or more column indexes in Google Spreadsheet',
         {
-            spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
-            sheetId: z.number().describe('The numeric ID of the sheet tab'),
-            startRowIndex: z.number().describe('Start row index (inclusive)'),
-            endRowIndex: z.number().describe('End row index (exclusive)'),
-            startColumnIndex: z.number().describe('Start column index (inclusive)'),
-            endColumnIndex: z.number().describe('End column index (exclusive)'),
-            sortSpecs: z
-                .array(
-                    z.object({
-                        dimensionIndex: z
-                            .number()
-                            .describe('Zero-based index of the column to sortSheet by'),
-                        sortOrder: z
-                            .enum(['ASCENDING', 'DESCENDING'])
-                            .describe('Sort direction'),
-                    })
-                )
-                .describe('One or more column sortSheet specifications'),
+            description: 'Sorts a row range by one or more column indexes in Google Spreadsheet',
+            inputSchema: {
+                spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
+                sheetId: z.number().describe('The numeric ID of the sheet tab'),
+                startRowIndex: z.number().describe('Start row index (inclusive)'),
+                endRowIndex: z.number().describe('End row index (exclusive)'),
+                startColumnIndex: z.number().describe('Start column index (inclusive)'),
+                endColumnIndex: z.number().describe('End column index (exclusive)'),
+                sortSpecs: z
+                    .array(
+                        z.object({
+                            dimensionIndex: z
+                                .number()
+                                .describe('Zero-based index of the column to sortSheet by'),
+                            sortOrder: z
+                                .enum(['ASCENDING', 'DESCENDING'])
+                                .describe('Sort direction'),
+                        })
+                    )
+                    .describe('One or more column sortSheet specifications'),
+            },
+            annotations: {destructiveHint: true},
         },
         async ({spreadsheetId, sheetId, startRowIndex, endRowIndex, startColumnIndex, endColumnIndex, sortSpecs}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

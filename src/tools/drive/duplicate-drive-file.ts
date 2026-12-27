@@ -33,11 +33,14 @@ const duplicateDriveFile = async (fileId: string, auth: Auth.OAuth2Client) => {
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.duplicateDriveFile,
-        'Duplicates a file in the same folder with "Copy of" prefix',
         {
-            fileId: z.string().describe('The ID of the file to duplicate'),
+            description: 'Duplicates a file in the same folder with "Copy of" prefix',
+            inputSchema: {
+                fileId: z.string().describe('The ID of the file to duplicate'),
+            },
+            annotations: {destructiveHint: false},
         },
         async ({fileId}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

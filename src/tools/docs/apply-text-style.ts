@@ -37,50 +37,53 @@ const applyTextStyle = async (documentId: string, startIndex: number, endIndex: 
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.applyTextStyle,
-        'Applies text styling to a range of text in a Google Doc (bold, italic, color, font, etc.)',
         {
-            documentId: z.string().describe('The ID of the Google Doc'),
-            startIndex: z.number().describe('Start index of text range (0-based, inclusive)'),
-            endIndex: z.number().describe('End index of text range (0-based, exclusive)'),
-            textStyle: z.object({
-                bold: z.boolean().optional().describe('Make text bold'),
-                italic: z.boolean().optional().describe('Make text italic'),
-                underline: z.boolean().optional().describe('Underline text'),
-                strikethrough: z.boolean().optional().describe('Strikethrough text'),
-                fontSize: z.object({
-                    magnitude: z.number().describe('Font size value'),
-                    unit: z.enum(['PT']).describe('Font size unit (PT for points)'),
-                }).optional().describe('Font size'),
-                weightedFontFamily: z.object({
-                    fontFamily: z.string().describe('Font family name (e.g., "Arial", "Times New Roman")'),
-                }).optional().describe('Font family'),
-                foregroundColor: z.object({
-                    color: z.object({
-                        rgbColor: z.object({
-                            red: z.number().min(0).max(1).describe('Red component (0.0-1.0)'),
-                            green: z.number().min(0).max(1).describe('Green component (0.0-1.0)'),
-                            blue: z.number().min(0).max(1).describe('Blue component (0.0-1.0)'),
+            description: 'Applies text styling to a range of text in a Google Doc (bold, italic, color, font, etc.)',
+            inputSchema: {
+                documentId: z.string().describe('The ID of the Google Doc'),
+                startIndex: z.number().describe('Start index of text range (0-based, inclusive)'),
+                endIndex: z.number().describe('End index of text range (0-based, exclusive)'),
+                textStyle: z.object({
+                    bold: z.boolean().optional().describe('Make text bold'),
+                    italic: z.boolean().optional().describe('Make text italic'),
+                    underline: z.boolean().optional().describe('Underline text'),
+                    strikethrough: z.boolean().optional().describe('Strikethrough text'),
+                    fontSize: z.object({
+                        magnitude: z.number().describe('Font size value'),
+                        unit: z.enum(['PT']).describe('Font size unit (PT for points)'),
+                    }).optional().describe('Font size'),
+                    weightedFontFamily: z.object({
+                        fontFamily: z.string().describe('Font family name (e.g., "Arial", "Times New Roman")'),
+                    }).optional().describe('Font family'),
+                    foregroundColor: z.object({
+                        color: z.object({
+                            rgbColor: z.object({
+                                red: z.number().min(0).max(1).describe('Red component (0.0-1.0)'),
+                                green: z.number().min(0).max(1).describe('Green component (0.0-1.0)'),
+                                blue: z.number().min(0).max(1).describe('Blue component (0.0-1.0)'),
+                            }),
                         }),
-                    }),
-                }).optional().describe('Text color'),
-                backgroundColor: z.object({
-                    color: z.object({
-                        rgbColor: z.object({
-                            red: z.number().min(0).max(1).describe('Red component (0.0-1.0)'),
-                            green: z.number().min(0).max(1).describe('Green component (0.0-1.0)'),
-                            blue: z.number().min(0).max(1).describe('Blue component (0.0-1.0)')
+                    }).optional().describe('Text color'),
+                    backgroundColor: z.object({
+                        color: z.object({
+                            rgbColor: z.object({
+                                red: z.number().min(0).max(1).describe('Red component (0.0-1.0)'),
+                                green: z.number().min(0).max(1).describe('Green component (0.0-1.0)'),
+                                blue: z.number().min(0).max(1).describe('Blue component (0.0-1.0)')
+                            }),
                         }),
-                    }),
-                }).optional().describe('Background color'),
-                link: z.object({
-                    url: z.string().url().describe('URL for hyperlink'),
-                }).optional().describe('Hyperlink'),
-                baselineOffset: z.enum(['NONE', 'SUPERSCRIPT', 'SUBSCRIPT']).optional().describe('Text baseline offset'),
-                smallCaps: z.boolean().optional().describe('Small caps formatting'),
-            }).describe('Text style properties to apply'),
-            tabId: z.string().optional().describe('Tab ID if document has multiple tabs'),
+                    }).optional().describe('Background color'),
+                    link: z.object({
+                        url: z.string().url().describe('URL for hyperlink'),
+                    }).optional().describe('Hyperlink'),
+                    baselineOffset: z.enum(['NONE', 'SUPERSCRIPT', 'SUBSCRIPT']).optional().describe('Text baseline offset'),
+                    smallCaps: z.boolean().optional().describe('Small caps formatting'),
+                }).describe('Text style properties to apply'),
+                tabId: z.string().optional().describe('Tab ID if document has multiple tabs'),
+            },
+            annotations: {destructiveHint: true},
         },
         async ({documentId, startIndex, endIndex, textStyle, tabId}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

@@ -128,14 +128,17 @@ const removeDocHyperlinks = async (documentId: string, auth: Auth.OAuth2Client, 
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.removeDocHyperlinks,
-        'Removes hyperlinks from text in a Google Docs document. Can remove all hyperlinks or only those containing specific text',
         {
-            documentId: z.string().describe('The ID for the Google Docs document to modify'),
-            searchText: z.string().optional().describe('Optional text to search for. Only hyperlinks containing this text will be removed. If not provided, you must set removeAll to true.'),
-            removeAll: z.boolean().optional().default(false).describe('Set to true to remove all hyperlinks in the document. Required if searchText is not provided.'),
-            occurrence: z.number().optional().describe('Optional: Which occurrence of the searchText to remove (1-based). If not provided, removes all occurrences of searchText.'),
+            description: 'Removes hyperlinks from text in a Google Docs document. Can remove all hyperlinks or only those containing specific text',
+            inputSchema: {
+                documentId: z.string().describe('The ID for the Google Docs document to modify'),
+                searchText: z.string().optional().describe('Optional text to search for. Only hyperlinks containing this text will be removed. If not provided, you must set removeAll to true.'),
+                removeAll: z.boolean().optional().default(false).describe('Set to true to remove all hyperlinks in the document. Required if searchText is not provided.'),
+                occurrence: z.number().optional().describe('Optional: Which occurrence of the searchText to remove (1-based). If not provided, removes all occurrences of searchText.'),
+            },
+            annotations: {destructiveHint: true},
         },
         async ({documentId, searchText, removeAll, occurrence}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

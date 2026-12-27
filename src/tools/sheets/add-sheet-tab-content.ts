@@ -25,13 +25,16 @@ const addSheetTabContent = async (spreadsheetId: string, range: string, values: 
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.addSheetTabContent,
-        'Adds new content (rows) to a specified range in a Google Spreadsheet',
         {
-            spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
-            range: z.string().describe('The A1-style range like Sheet1!A1'),
-            values: z.array(z.array(z.string())).describe('2D array of row-wise string values'),
+            description: 'Adds new content (rows) to a specified range in a Google Spreadsheet',
+            inputSchema: {
+                spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
+                range: z.string().describe('The A1-style range like Sheet1!A1'),
+                values: z.array(z.array(z.string())).describe('2D array of row-wise string values'),
+            },
+            annotations: {destructiveHint: false},
         },
         async ({spreadsheetId, range, values}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

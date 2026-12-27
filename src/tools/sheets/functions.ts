@@ -44,15 +44,18 @@ const functions = async (spreadsheetId: string, sheetId: number, rowIndex: numbe
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.functions,
-        'Applies spreadsheet function formulas (e.g., SUM, AVERAGE) to specific cell in Google Spreadsheet',
         {
-            spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
-            sheetId: z.number().describe('The numeric ID of the sheet tab'),
-            rowIndex: z.number().describe('Row index where the result should go'),
-            columnIndex: z.number().describe('Column index where the result should go'),
-            formula: z.string().describe('Formula to apply (e.g., "=SUM(A2:A10)")'),
+            description: 'Applies spreadsheet function formulas (e.g., SUM, AVERAGE) to specific cell in Google Spreadsheet',
+            inputSchema: {
+                spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
+                sheetId: z.number().describe('The numeric ID of the sheet tab'),
+                rowIndex: z.number().describe('Row index where the result should go'),
+                columnIndex: z.number().describe('Column index where the result should go'),
+                formula: z.string().describe('Formula to apply (e.g., "=SUM(A2:A10)")'),
+            },
+            annotations: {destructiveHint: true},
         },
         async ({spreadsheetId, sheetId, rowIndex, columnIndex, formula}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

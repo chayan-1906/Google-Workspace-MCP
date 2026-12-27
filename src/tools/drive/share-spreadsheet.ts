@@ -34,18 +34,21 @@ const shareSpreadsheet = async (spreadsheetId: string, emailAddresses: string[],
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.shareSpreadsheet,
-        'Shares the Google Spreadsheet with one or more users',
         {
-            spreadsheetId: z.string().describe('The ID of the spreadsheet to share'),
-            emailAddresses: z
-                .array(z.string().email())
-                .nonempty()
-                .describe('List of email addresses to share the spreadsheet with'),
-            role: z
-                .enum(['reader', 'writer'])
-                .describe('Permission level: reader (view only) or writer (edit access)'),
+            description: 'Shares the Google Spreadsheet with one or more users',
+            inputSchema: {
+                spreadsheetId: z.string().describe('The ID of the spreadsheet to share'),
+                emailAddresses: z
+                    .array(z.string().email())
+                    .nonempty()
+                    .describe('List of email addresses to share the spreadsheet with'),
+                role: z
+                    .enum(['reader', 'writer'])
+                    .describe('Permission level: reader (view only) or writer (edit access)'),
+            },
+            annotations: {destructiveHint: true},
         },
         async ({spreadsheetId, emailAddresses, role}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);

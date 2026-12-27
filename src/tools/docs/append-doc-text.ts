@@ -36,12 +36,15 @@ const appendDocText = async (documentId: string, text: string, auth: Auth.OAuth2
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
-    server.tool(
+    server.registerTool(
         tools.appendDocText,
-        'Appends text content to the end of a Google Docs document',
         {
-            documentId: z.string().describe('The ID for the Google Docs document to modify'),
-            text: z.string().describe('The text content to append at the document end (newline automatically added)'),
+            description: 'Appends text content to the end of a Google Docs document',
+            inputSchema: {
+                documentId: z.string().describe('The ID for the Google Docs document to modify'),
+                text: z.string().describe('The text content to append at the document end (newline automatically added)'),
+            },
+            annotations: {destructiveHint: false},
         },
         async ({documentId, text}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);
