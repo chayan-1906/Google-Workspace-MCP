@@ -1,3 +1,4 @@
+import {isUtf8} from "buffer";
 import type {drive_v3} from "googleapis";
 
 // a text inside a Drive search query stands between single quotes, so a quote or backslash in it needs a backslash before it
@@ -25,4 +26,34 @@ const listAllFiles = async (drive: drive_v3.Drive, query: string, fileFields: st
     return files;
 }
 
-export {escapeQueryText, listAllFiles};
+// gives null when the bytes are not text. the file type from Drive is not enough, it is often wrong for code and Markdown files
+const decodeText = (bytes: Buffer): string | null => {
+    // some Windows apps save text as UTF-16, which starts with these two bytes
+    if (bytes[0] === 0xff && bytes[1] === 0xfe) return bytes.toString('utf16le').slice(1);
+    if (bytes.includes(0)) return null;
+    // older files, such as a CSV from Excel, may not be UTF-8
+    return isUtf8(bytes) ? bytes.toString('utf8').replace(/^﻿/, '') : bytes.toString('latin1');
+}
+
+const MAX_PART_LENGTH = 20000;
+
+// a part ends at the end of a line when it can, so that lines are not cut in the middle
+const splitIntoParts = (text: string): string[] => {
+    const parts: string[] = [];
+    let start = 0;
+
+    while (text.length - start > MAX_PART_LENGTH) {
+        let end: number = text.lastIndexOf('\n', start + MAX_PART_LENGTH - 1) + 1;
+        if (end <= start) {
+            end = start + MAX_PART_LENGTH;
+            // an emoji takes two places, so this keeps both in the same part
+            if (/[\uD800-\uDBFF]/.test(text[end - 1])) end--;
+        }
+        parts.push(text.slice(start, end));
+        start = end;
+    }
+
+    return [...parts, text.slice(start)];
+}
+
+export {escapeQueryText, listAllFiles, decodeText, splitIntoParts};

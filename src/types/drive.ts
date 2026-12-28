@@ -23,6 +23,14 @@ export interface IFolderItem {
     fileName: string;
 }
 
+// read-drive-file:: has either a text or an image
+export interface IDriveFileContent {
+    name: string;
+    mimeType: string;
+    text?: string;
+    image?: { data: string; mimeType: string; isSmallerCopy: boolean; };
+}
+
 // copy-drive-folder:: everything inside a folder
 export interface IFolderTree {
     files: { id: string; name: string }[];

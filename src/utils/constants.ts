@@ -11,6 +11,7 @@ const tools = {
     getDriveStorageQuota: 'get-drive-storage-quota',
     getDriveSharedWithMe: 'get-drive-shared-with-me',
 
+    readDriveFile: 'read-drive-file',
     getDriveFileMetadata: 'get-drive-file-metadata',
     getDriveFilePermissions: 'get-drive-file-permissions',
     updateDriveFilePermissions: 'update-drive-file-permissions',

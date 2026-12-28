@@ -14,6 +14,7 @@ import {registerTool as deleteDriveFolder} from '../tools/drive/delete-drive-fol
 import {registerTool as getDriveStorageQuota} from '../tools/drive/get-drive-storage-quota';
 import {registerTool as getDriveSharedWithMe} from '../tools/drive/getDriveSharedWithMe';
 
+import {registerTool as readDriveFile} from '../tools/drive/read-drive-file';
 import {registerTool as getDriveFileMetadata} from '../tools/drive/get-drive-file-metadata';
 import {registerTool as getDriveFilePermissions} from '../tools/drive/get-drive-file-permissions';
 import {registerTool as updateDriveFilePermissions} from '../tools/drive/update-drive-file-permissions';
@@ -105,6 +106,7 @@ async function setupMcpTools(server: McpServer) {
     getDriveStorageQuota(server, getOAuthClientForUser);
     getDriveSharedWithMe(server, getOAuthClientForUser);
 
+    readDriveFile(server, getOAuthClientForUser);
     getDriveFileMetadata(server, getOAuthClientForUser);
     getDriveFilePermissions(server, getOAuthClientForUser);
     updateDriveFilePermissions(server, getOAuthClientForUser);
