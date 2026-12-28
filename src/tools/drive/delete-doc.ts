@@ -11,8 +11,9 @@ import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
 const deleteDoc = async (documentId: string, auth: Auth.OAuth2Client) => {
     const drive = GoogleApiClientFactory.createDriveClient(auth);
 
-    await drive.files.delete({
+    await drive.files.update({
         fileId: documentId,
+        requestBody: {trashed: true},
     });
 }
 
@@ -20,7 +21,7 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
     server.registerTool(
         tools.deleteDoc,
         {
-            description: 'Permanently deletes a Google Docs document. It does not go to the trash and can not be restored',
+            description: 'Moves a Google Docs document to the trash of Google Drive. It can be restored from the trash for 30 days',
             inputSchema: {
                 documentId: z.string().describe('The ID of the Google Doc to be deleted from Google Drive'),
             },
@@ -37,7 +38,7 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
                     content: [
                         {
                             type: 'text',
-                            text: `Doc *${documentId}* deleted successfully! ✅`,
+                            text: `Doc *${documentId}* moved to the trash ✅\n\nIt can be restored for 30 days`,
                         },
                     ],
                 };

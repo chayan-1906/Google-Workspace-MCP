@@ -11,21 +11,17 @@ import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
 const deleteDriveFile = async (fileId: string, auth: Auth.OAuth2Client) => {
     const drive = GoogleApiClientFactory.createDriveClient(auth);
 
-    await drive.files.delete({
+    await drive.files.update({
         fileId: fileId,
+        requestBody: {trashed: true},
     });
-
-    return {
-        fileId,
-        deleted: true,
-    };
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
     server.registerTool(
         tools.deleteDriveFile,
         {
-            description: 'Permanently deletes a file from Google Drive',
+            description: 'Moves a file to the trash of Google Drive. It can be restored from the trash for 30 days',
             inputSchema: {
                 fileId: z.string().describe('The ID of the file to delete'),
             },
@@ -42,7 +38,7 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
                     content: [
                         {
                             type: 'text',
-                            text: `File \`${fileId}\` deleted permanently ✅`,
+                            text: `File \`${fileId}\` moved to the trash ✅\n\nIt can be restored for 30 days`,
                         },
                     ],
                 };

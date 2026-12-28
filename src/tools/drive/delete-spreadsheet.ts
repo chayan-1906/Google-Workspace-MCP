@@ -11,8 +11,9 @@ import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
 const deleteSpreadsheet = async (spreadsheetId: string, auth: Auth.OAuth2Client) => {
     const drive = GoogleApiClientFactory.createDriveClient(auth);
 
-    await drive.files.delete({
+    await drive.files.update({
         fileId: spreadsheetId,
+        requestBody: {trashed: true},
     });
 }
 
@@ -20,7 +21,7 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
     server.registerTool(
         tools.deleteSpreadsheet,
         {
-            description: 'Deletes a Google Spreadsheet from Drive permanently',
+            description: 'Moves a Google Spreadsheet to the trash of Google Drive. It can be restored from the trash for 30 days',
             inputSchema: {
                 spreadsheetId: z.string().describe('The ID of the spreadsheet to delete'),
             },
@@ -37,7 +38,7 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
                     content: [
                         {
                             type: 'text',
-                            text: `Spreadsheet *${spreadsheetId}* deleted successfully! ✅`,
+                            text: `Spreadsheet *${spreadsheetId}* moved to the trash ✅\n\nIt can be restored for 30 days`,
                         },
                     ],
                 };
