@@ -1,3 +1,11 @@
+// one tab of a Google Doc. a tab inside another tab has a higher nestingLevel
+export interface IDocTab {
+    tabId: string;
+    title: string;
+    nestingLevel: number;
+    content: any[];
+}
+
 // find-text-indices
 export interface ITextMatch {
     startIndex: number;

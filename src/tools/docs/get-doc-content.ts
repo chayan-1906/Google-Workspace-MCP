@@ -4,69 +4,45 @@ import {OAuth2Client} from 'googleapis-common';
 import {McpServer} from "@modelcontextprotocol/sdk/server/mcp.js";
 import {sendError} from "mcp-utils/utils";
 import {transport} from "../../server";
+import {IDocTab} from "../../types/docs";
 import {tools} from "../../utils/constants";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
+import {getDocTab, getDocTabs, getVisibleText} from "../../utils/docs";
 
-const extractTextFromContent = (content: any[]): string => {
-    let text = '';
-
-    for (const element of content) {
-        if (element.paragraph) {
-            for (const elem of element.paragraph.elements || []) {
-                if (elem.textRun?.content) {
-                    text += elem.textRun.content;
-                }
-            }
-        }
-
-        if (element.table) {
-            for (const row of element.table.tableRows || []) {
-                for (const cell of row.tableCells || []) {
-                    text += extractTextFromContent(cell.content || []);
-                }
-            }
-        }
-
-        if (element.tableOfContents) {
-            text += extractTextFromContent(element.tableOfContents.content || []);
-        }
-    }
-
-    return text;
-}
-
-const getDocContent = async (documentId: string, auth: Auth.OAuth2Client) => {
+const getDocContent = async (documentId: string, tabId: string | undefined, auth: Auth.OAuth2Client): Promise<string> => {
     const docs = GoogleApiClientFactory.createDocsClient(auth);
 
-    const res = await docs.documents.get({documentId});
-    const content = res.data.body?.content || [];
+    const tabs: IDocTab[] = tabId ? [await getDocTab(docs, documentId, tabId)] : await getDocTabs(docs, documentId);
 
-    return extractTextFromContent(content);
+    return tabs
+        .map((tab: IDocTab) => `📑 ${'↳ '.repeat(tab.nestingLevel)}${tab.title} → \`${tab.tabId}\`\n\n${getVisibleText(tab.content).trim() || '[Tab is empty]'}`)
+        .join('\n\n');
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
     server.registerTool(
         tools.getDocContent,
         {
-            description: 'Retrieves the complete plain text content from a Google Docs document, including text from tables and other elements',
+            description: 'Retrieves the plain text of all tabs of a Google Docs document, with the title and ID of each tab. Includes tabs inside other tabs, tables, dates, people and links to files',
             inputSchema: {
                 documentId: z.string().describe('The ID for the Google Docs document to retrieve content from'),
+                tabId: z.string().optional().describe('Read only the tab with this ID. Leave it out to read all tabs'),
             },
             annotations: {readOnlyHint: true},
         },
-        async ({documentId}) => {
+        async ({documentId, tabId}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);
             if (!oauth2Client) return response;
 
             try {
-                const text = await getDocContent(documentId, oauth2Client);
+                const text = await getDocContent(documentId, tabId, oauth2Client);
 
                 return {
                     content: [
                         {
                             type: 'text',
-                            text: `Doc *${documentId}* content retrieved successfully! ✅\n\n${text.trim() || '[Document is empty]'}`,
+                            text: `Doc *${documentId}* content retrieved successfully! ✅\n\n${text}`,
                         },
                     ],
                 };
