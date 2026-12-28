@@ -6,11 +6,13 @@ import {sendError} from "mcp-utils/utils";
 import {transport} from "../../server";
 import {tools} from "../../utils/constants";
 import {IDriveFileContent} from "../../types/drive";
-import {decodeText, splitIntoParts} from "../../utils/drive";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
+import {decodeText, getPdfText, splitIntoParts} from "../../utils/drive";
 
-const MAX_TEXT_FILE_BYTES = 10 * 1024 * 1024;
+const MAX_TEXT_FILE_BYTES = 10 * 1024 * 1024;   // 10 MB
+// a PDF is often big only because of its pictures
+const MAX_PDF_FILE_BYTES = 50 * 1024 * 1024;    // 50 MB
 // AI apps refuse very big answers, so a bigger image is replaced by Google's smaller copy of it
 const MAX_IMAGE_BYTES = 700 * 1024;
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
@@ -50,10 +52,12 @@ const readDriveFile = async (fileId: string, auth: Auth.OAuth2Client): Promise<I
         };
     }
 
-    if (size > MAX_TEXT_FILE_BYTES) throw new Error(`"${name}" is too big to read (${size} bytes, the limit is ${MAX_TEXT_FILE_BYTES})`);
+    const isPdf: boolean = mimeType === 'application/pdf';
+    const maxBytes: number = isPdf ? MAX_PDF_FILE_BYTES : MAX_TEXT_FILE_BYTES;
+    if (size > maxBytes) throw new Error(`"${name}" is too big to read (${size} bytes, the limit is ${maxBytes})`);
 
-    const text: string | null = mimeType === 'application/pdf' ? null : decodeText(await download());
-    if (text === null) throw new Error(`"${name}" is not a text file or an image (${mimeType}), so it can't be read`);
+    const text: string | null = isPdf ? await getPdfText(await download()) : decodeText(await download());
+    if (text === null) throw new Error(`"${name}" is not a text file, a PDF or an image (${mimeType}), so it can't be read`);
 
     return {name, mimeType, text};
 }
@@ -62,7 +66,7 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
     server.registerTool(
         tools.readDriveFile,
         {
-            description: `Reads a text file (TXT, JSON, CSV, Markdown, code, etc.) or an image from Google Drive. A long text comes in parts. For Google Docs use ${tools.getDocContent}, for Google Sheets use ${tools.getSheetTabContent}`,
+            description: `Reads a text file (TXT, JSON, CSV, Markdown, code, etc.), the text of a PDF, or an image from Google Drive. A long text comes in parts. For Google Docs use ${tools.getDocContent}, for Google Sheets use ${tools.getSheetTabContent}`,
             inputSchema: {
                 fileId: z.string().describe('The ID of the file to read'),
                 part: z.number().int().min(1).optional().default(1).describe('Which part of a long text to read, starting from 1. The answer tells how many parts there are'),

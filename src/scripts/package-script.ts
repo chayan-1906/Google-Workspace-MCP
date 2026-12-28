@@ -1,9 +1,10 @@
 import {join} from 'path';
 import {platform, tmpdir} from 'os';
 import {execSync} from 'child_process';
-import {copyFileSync, mkdtempSync, rmSync} from 'fs';
+import {copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'fs';
 
 const isMacOS: boolean = platform() === 'darwin';
+const bundleFile: string = join('build', 'index.js');
 const outputFile: string = join('dist', 'google-workspace');
 
 const targets: string = isMacOS
@@ -16,6 +17,11 @@ execSync('npm run build', {stdio: 'inherit'});
 
 console.log('\nStep 2: Bundling with ncc...');
 execSync('npm run bundle', {stdio: 'inherit'});
+
+// unpdf uses import.meta.resolve, and with it in the bundle the packaged app can't start
+const bundle: string = readFileSync(bundleFile, 'utf8').replace(/import\.meta\.resolve\(/g, 'require.resolve(');
+if (bundle.includes('import.meta')) throw new Error(`${bundleFile} still has import.meta, so the packaged app would not start`);
+writeFileSync(bundleFile, bundle);
 
 console.log('\nStep 3: Creating executable with pkg...');
 if (isMacOS) {
