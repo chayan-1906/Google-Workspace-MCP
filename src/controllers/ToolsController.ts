@@ -42,6 +42,7 @@ import {registerTool as appendSheetTabRow} from '../tools/sheets/append-sheet-ta
 import {registerTool as deleteRow} from '../tools/sheets/delete-row';
 import {registerTool as clearRanges} from '../tools/sheets/clear-ranges';
 import {registerTool as updateRanges} from '../tools/sheets/update-ranges';
+import {registerTool as getSpreadsheetInfo} from '../tools/sheets/get-spreadsheet-info';
 import {registerTool as getSheetTabContent} from '../tools/sheets/get-sheet-tab-content';
 import {registerTool as addSheetTab} from '../tools/sheets/add-sheet-tab';
 import {registerTool as renameSheetTab} from '../tools/sheets/rename-sheet-tab';
@@ -134,6 +135,7 @@ async function setupMcpTools(server: McpServer) {
     deleteRow(server, getOAuthClientForUser);
     clearRanges(server, getOAuthClientForUser);
     updateRanges(server, getOAuthClientForUser);
+    getSpreadsheetInfo(server, getOAuthClientForUser);
     getSheetTabContent(server, getOAuthClientForUser);
     addSheetTab(server, getOAuthClientForUser);
     renameSheetTab(server, getOAuthClientForUser);

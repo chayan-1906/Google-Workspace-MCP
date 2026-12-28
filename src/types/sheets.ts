@@ -10,6 +10,7 @@ export interface ISheetTab {
     title: string;
     rowCount: number;
     columnCount: number;
+    isHidden: boolean;
 }
 
 // protect-cells

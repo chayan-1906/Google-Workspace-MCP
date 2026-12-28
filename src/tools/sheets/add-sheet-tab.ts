@@ -8,10 +8,10 @@ import {tools} from "../../utils/constants";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
 
-const addSheetTab = async (spreadsheetId: string, sheetName: string, auth: Auth.OAuth2Client) => {
+const addSheetTab = async (spreadsheetId: string, sheetName: string, auth: Auth.OAuth2Client): Promise<number> => {
     const sheets = GoogleApiClientFactory.createSheetsClient(auth);
 
-    await sheets.spreadsheets.batchUpdate({
+    const {data} = await sheets.spreadsheets.batchUpdate({
         spreadsheetId,
         requestBody: {
             requests: [
@@ -25,6 +25,8 @@ const addSheetTab = async (spreadsheetId: string, sheetName: string, auth: Auth.
             ],
         },
     });
+
+    return data.replies![0].addSheet!.properties!.sheetId!;
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
@@ -43,13 +45,13 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
             if (!oauth2Client) return response;
 
             try {
-                await addSheetTab(spreadsheetId, sheetName, oauth2Client);
+                const sheetId: number = await addSheetTab(spreadsheetId, sheetName, oauth2Client);
 
                 return {
                     content: [
                         {
                             type: 'text',
-                            text: `Sheet *${spreadsheetId}* tab added successfully! ✅`,
+                            text: `Sheet *${spreadsheetId}* tab added successfully! ✅\n\n📄 ${sheetName} → \`${sheetId}\``,
                         },
                     ],
                 };

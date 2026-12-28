@@ -41,6 +41,7 @@ const tools = {
     deleteRow: 'delete-row',
     clearRanges: 'clear-ranges',    // batchClear in remix
     updateRanges: 'update-ranges',  // update in remix
+    getSpreadsheetInfo: 'get-spreadsheet-info',
     getSheetTabContent: 'get-sheet-tab-content',
     addSheetTab: 'add-sheet-tab',
     renameSheetTab: 'rename-sheet-tab',

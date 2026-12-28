@@ -8,12 +8,13 @@ const getColumnLetter = (columnIndex: number): string => (columnIndex >= 26 ? ge
 const getColumnIndex = (letters: string): number => [...letters.toUpperCase()].reduce((index: number, letter: string) => index * 26 + letter.charCodeAt(0) - 64, 0) - 1;
 
 const getSheetTabs = async (sheets: sheets_v4.Sheets, spreadsheetId: string): Promise<ISheetTab[]> => {
-    const {data} = await sheets.spreadsheets.get({spreadsheetId, fields: 'sheets.properties(sheetId,title,gridProperties(rowCount,columnCount))'});
+    const {data} = await sheets.spreadsheets.get({spreadsheetId, fields: 'sheets.properties(sheetId,title,hidden,gridProperties(rowCount,columnCount))'});
     return (data.sheets ?? []).map(({properties}: sheets_v4.Schema$Sheet) => ({
         sheetId: properties?.sheetId ?? 0,
         title: properties?.title ?? '',
         rowCount: properties?.gridProperties?.rowCount ?? 0,
         columnCount: properties?.gridProperties?.columnCount ?? 0,
+        isHidden: properties?.hidden ?? false,
     }));
 }
 

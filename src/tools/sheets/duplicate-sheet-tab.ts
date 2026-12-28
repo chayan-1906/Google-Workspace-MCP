@@ -8,10 +8,10 @@ import {tools} from "../../utils/constants";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
 
-const duplicateSheetTab = async (spreadsheetId: string, sourceSheetId: number, newSheetName: string, auth: Auth.OAuth2Client) => {
+const duplicateSheetTab = async (spreadsheetId: string, sourceSheetId: number, newSheetName: string, auth: Auth.OAuth2Client): Promise<number> => {
     const sheets = GoogleApiClientFactory.createSheetsClient(auth);
 
-    await sheets.spreadsheets.batchUpdate({
+    const {data} = await sheets.spreadsheets.batchUpdate({
         spreadsheetId,
         requestBody: {
             requests: [
@@ -24,6 +24,8 @@ const duplicateSheetTab = async (spreadsheetId: string, sourceSheetId: number, n
             ],
         },
     });
+
+    return data.replies![0].duplicateSheet!.properties!.sheetId!;
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
@@ -43,13 +45,13 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
             if (!oauth2Client) return response;
 
             try {
-                await duplicateSheetTab(spreadsheetId, sourceSheetId, newSheetName, oauth2Client);
+                const sheetId: number = await duplicateSheetTab(spreadsheetId, sourceSheetId, newSheetName, oauth2Client);
 
                 return {
                     content: [
                         {
                             type: 'text',
-                            text: `Sheet tab *${newSheetName}* duplicated successfully! ✅`,
+                            text: `Sheet tab duplicated successfully! ✅\n\n📄 ${newSheetName} → \`${sheetId}\``,
                         },
                     ],
                 };
