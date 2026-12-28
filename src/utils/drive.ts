@@ -14,6 +14,8 @@ const listAllFiles = async (drive: drive_v3.Drive, query: string, fileFields: st
             fields: `nextPageToken, files(${fileFields})`,
             pageSize: 1000,
             spaces: 'drive',
+            // without this Google searches only the shared drive files that the user has opened before
+            corpora: 'allDrives',
             pageToken,
         });
         files.push(...(data.files ?? []));

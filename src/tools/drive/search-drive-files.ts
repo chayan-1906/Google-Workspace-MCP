@@ -21,6 +21,8 @@ const searchDriveFiles = async (query: string, auth: Auth.OAuth2Client, pageSize
         pageSize: pageSize,
         fields: 'files(id, name, mimeType, modifiedTime, size, webViewLink, parents)',
         orderBy: 'modifiedTime desc',
+        // without this Google searches only the shared drive files that the user has opened before
+        corpora: 'allDrives',
     });
 
     return response.data.files || [];
