@@ -78,6 +78,7 @@ import {registerTool as renameDocTab} from '../tools/docs/rename-doc-tab';
 import {registerTool as deleteDocTab} from '../tools/docs/delete-doc-tab';
 import {registerTool as findTextIndices} from '../tools/docs/find-text-indices';
 import {registerTool as insertTextAtPosition} from '../tools/docs/insert-text-at-position';
+import {registerTool as findAndReplaceTextDoc} from '../tools/docs/find-and-replace-text-doc';
 import {registerTool as deleteTextRange} from '../tools/docs/delete-text-range';
 import {registerTool as getParagraphRanges} from '../tools/docs/get-paragraph-ranges';
 import {registerTool as insertDocHyperlink} from '../tools/docs/insert-doc-hyperlink';
@@ -171,6 +172,7 @@ async function setupMcpTools(server: McpServer) {
     deleteDocTab(server, getOAuthClientForUser);
     findTextIndices(server, getOAuthClientForUser);
     insertTextAtPosition(server, getOAuthClientForUser);
+    findAndReplaceTextDoc(server, getOAuthClientForUser);
     deleteTextRange(server, getOAuthClientForUser);
     getParagraphRanges(server, getOAuthClientForUser);
     insertDocHyperlink(server, getOAuthClientForUser);

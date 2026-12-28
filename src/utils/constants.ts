@@ -79,7 +79,7 @@ const tools = {
     deleteDocTab: 'delete-doc-tab',
     findTextIndices: 'find-text-indices',
     insertTextAtPosition: 'insert-text-at-position',
-    // findAndReplaceTextDoc: 'find-and-replace-text-doc',
+    findAndReplaceTextDoc:'find-and-replace-text-doc',
     deleteTextRange: 'delete-text-range',
     getParagraphRanges: 'get-paragraph-ranges',
 

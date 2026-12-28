@@ -13,6 +13,19 @@ export interface ITextMatch {
     text: string;
 }
 
+// find-and-replace-text-doc:: without an occurrence every match is replaced
+export interface ITextReplacement {
+    searchText: string;
+    replaceText: string;
+    caseSensitive: boolean;
+    occurrence?: number;
+}
+
+// find-and-replace-text-doc:: a match in any tab of the Doc
+export interface ITabTextMatch extends ITextMatch {
+    tabId: string;
+}
+
 // get-all-custom-formatting-doc
 export interface IFormattingInfo {
     textStyles: any[];
