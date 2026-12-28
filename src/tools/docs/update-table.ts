@@ -182,7 +182,7 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
             description: 'Updates a table in a Google Docs document by inserting/deleting rows/columns or updating cell content',
             inputSchema: {
                 documentId: z.string().describe('The ID of the Google Doc'),
-                tableStartIndex: z.number().describe('The start index of the table in the document'),
+                tableStartIndex: z.number().describe('The start position of the table, from get-doc-content'),
                 operation: z.enum(['insertRows', 'insertColumns', 'deleteRows', 'deleteColumns', 'updateCell']).describe('The operation to perform on the table'),
                 rowIndex: z.number().optional().describe('Row index (0-based, required for row operations and updateCell)'),
                 columnIndex: z.number().optional().describe('Column index (0-based, required for column operations and updateCell)'),

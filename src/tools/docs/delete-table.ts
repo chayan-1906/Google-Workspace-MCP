@@ -41,8 +41,8 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
             description: 'Deletes a table from a Google Docs document by specifying its start and end index',
             inputSchema: {
                 documentId: z.string().describe('The ID of the Google Doc'),
-                tableStartIndex: z.number().describe('The start index of the table to delete'),
-                tableEndIndex: z.number().describe('The end index of the table to delete'),
+                tableStartIndex: z.number().describe('The start position of the table, from get-doc-content'),
+                tableEndIndex: z.number().describe('The end position of the table, from get-doc-content'),
                 tabId: z.string().optional().describe('Tab ID if document has multiple tabs'),
             },
             annotations: {destructiveHint: true},

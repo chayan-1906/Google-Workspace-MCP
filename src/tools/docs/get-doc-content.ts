@@ -24,7 +24,7 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
     server.registerTool(
         tools.getDocContent,
         {
-            description: 'Retrieves the plain text of all tabs of a Google Docs document, with the title and ID of each tab. Includes tabs inside other tabs, tables, dates, people and links to files',
+            description: 'Retrieves the plain text of all tabs of a Google Docs document, with the title and ID of each tab and the start and end position of each table. Includes tabs inside other tabs, tables, dates, people and links to files',
             inputSchema: {
                 documentId: z.string().describe('The ID for the Google Docs document to retrieve content from'),
                 tabId: z.string().optional().describe('Read only the tab with this ID. Leave it out to read all tabs'),

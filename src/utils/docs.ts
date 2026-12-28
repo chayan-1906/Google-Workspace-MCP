@@ -43,17 +43,31 @@ const getParagraphElements = (content: any[]): any[] => content.flatMap((element
     return [];
 });
 
-// the text a person sees, with the text of chips (people, dates and links to files)
-const getVisibleText = (content: any[]): string => getParagraphElements(content)
-    .flatMap((element: any) => element.paragraph.elements ?? [])
-    .map((part: any) => part.textRun?.content
-        ?? part.dateElement?.dateElementProperties?.displayText
-        ?? part.person?.personProperties?.name
-        ?? part.person?.personProperties?.email
-        ?? part.richLink?.richLinkProperties?.title
-        ?? part.richLink?.richLinkProperties?.uri
-        ?? '')
-    .join('');
+// the text a person sees, with the text of chips (people, dates and links to files).
+// a table shows its position and has one line for each row, because the table tools need the position, row and column.
+// when a cell has several lines, the next lines start with spaces, so they line up with the text after "Row 0: "
+const getVisibleText = (content: any[]): string => content.map((element: any) => {
+    if (element.table) {
+        const rows: string[] = (element.table.tableRows ?? []).map((row: any, rowIndex: number) => {
+            const label: string = `Row ${rowIndex}: `;
+            const cells: string[] = (row.tableCells ?? []).map((cell: any) => getVisibleText(cell.content ?? []).trim() || '(empty)');
+            return `${label}${cells.join(' | ').replace(/\n/g, `\n${' '.repeat(label.length)}`)}\n`;
+        });
+        return `[Table ${element.table.rows}×${element.table.columns}, position ${element.startIndex}-${element.endIndex}]\n${rows.join('')}`;
+    }
+    if (element.tableOfContents) {
+        return getVisibleText(element.tableOfContents.content ?? []);
+    }
+    return (element.paragraph?.elements ?? [])
+        .map((part: any) => part.textRun?.content
+            ?? part.dateElement?.dateElementProperties?.displayText
+            ?? part.person?.personProperties?.name
+            ?? part.person?.personProperties?.email
+            ?? part.richLink?.richLinkProperties?.title
+            ?? part.richLink?.richLinkProperties?.uri
+            ?? '')
+        .join('');
+}).join('');
 
 // the text of one paragraph, where every character is at the same position as in the Doc.
 // images and chips are not text but still take up space, so they become placeholder characters
