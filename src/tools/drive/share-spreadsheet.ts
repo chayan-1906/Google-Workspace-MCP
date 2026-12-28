@@ -8,7 +8,7 @@ import {tools} from "../../utils/constants";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
 
-const shareSpreadsheet = async (spreadsheetId: string, emailAddresses: string[], role: 'reader' | 'writer', auth: Auth.OAuth2Client,) => {
+const shareSpreadsheet = async (spreadsheetId: string, emailAddresses: string[], role: 'reader' | 'commenter' | 'writer', auth: Auth.OAuth2Client,) => {
     const drive = GoogleApiClientFactory.createDriveClient(auth);
 
     const sharedWith: string[] = [];
@@ -50,8 +50,8 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
                     .nonempty()
                     .describe('List of email addresses to share the spreadsheet with'),
                 role: z
-                    .enum(['reader', 'writer'])
-                    .describe('Permission level: reader (view only) or writer (edit access)'),
+                    .enum(['reader', 'commenter', 'writer'])
+                    .describe('Permission level: reader (view only), commenter (view and comment) or writer (edit access)'),
             },
             annotations: {destructiveHint: true},
         },

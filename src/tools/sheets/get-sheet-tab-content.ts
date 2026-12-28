@@ -5,6 +5,7 @@ import {McpServer} from "@modelcontextprotocol/sdk/server/mcp.js";
 import {sendError} from "mcp-utils/utils";
 import {transport} from "../../server";
 import {tools} from "../../utils/constants";
+import {getColumnLetter} from "../../utils/sheets";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
 
@@ -20,9 +21,6 @@ const getSheetTabContent = async (spreadsheetId: string, auth: Auth.OAuth2Client
 
     return response.data.sheets || [];
 }
-
-// 0 is A, 25 is Z, 26 is AA
-const getColumnLetter = (columnIndex: number): string => (columnIndex >= 26 ? getColumnLetter(Math.floor(columnIndex / 26) - 1) : '') + String.fromCharCode(65 + columnIndex % 26);
 
 // one block for each range, with the row numbers of the sheet. Google leaves out startRow and startColumn when they are 0
 const formatBlock = (block: sheets_v4.Schema$GridData): string => {

@@ -64,6 +64,9 @@ const tools = {
     unmergeCells: 'unmerge-cells',
     setHeightWidth: 'set-height-width',
     protectCells: 'protect-cells',
+    getProtectedRanges: 'get-protected-ranges',
+    updateProtectedRanges: 'update-protected-ranges',
+    removeProtectedRanges: 'remove-protected-ranges',
     insertLinkSheetTab: 'insert-link-sheet-tab',
 
     /** google docs */

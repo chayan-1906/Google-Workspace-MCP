@@ -64,6 +64,9 @@ import {registerTool as mergeCells} from '../tools/sheets/merge-cells';
 import {registerTool as unmergeCells} from '../tools/sheets/unmerge-cells';
 import {registerTool as setHeightWidth} from '../tools/sheets/set-height-width';
 import {registerTool as protectCells} from '../tools/sheets/protect-cells';
+import {registerTool as getProtectedRanges} from '../tools/sheets/get-protected-ranges';
+import {registerTool as updateProtectedRanges} from '../tools/sheets/update-protected-ranges';
+import {registerTool as removeProtectedRanges} from '../tools/sheets/remove-protected-ranges';
 import {registerTool as insertLinkSheet} from '../tools/sheets/insert-link-sheet';
 
 import {registerTool as appendDocText} from '../tools/docs/append-doc-text';
@@ -152,6 +155,9 @@ async function setupMcpTools(server: McpServer) {
     unmergeCells(server, getOAuthClientForUser);
     setHeightWidth(server, getOAuthClientForUser);
     protectCells(server, getOAuthClientForUser);
+    getProtectedRanges(server, getOAuthClientForUser);
+    updateProtectedRanges(server, getOAuthClientForUser);
+    removeProtectedRanges(server, getOAuthClientForUser);
     insertLinkSheet(server, getOAuthClientForUser);
 
     appendDocText(server, getOAuthClientForUser);
