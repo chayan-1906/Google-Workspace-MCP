@@ -7,29 +7,15 @@ import {transport} from "../../server";
 import {tools} from "../../utils/constants";
 import {IDocMetadata} from "../../types/drive";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
+import {escapeQueryText, listAllFiles} from "../../utils/drive";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
 
 const getDocIdsByName = async (documentName: string, auth: Auth.OAuth2Client): Promise<IDocMetadata[]> => {
     const drive = GoogleApiClientFactory.createDriveClient(auth);
 
-    const matchingDocs: IDocMetadata[] = [];
+    const files = await listAllFiles(drive, `mimeType='application/vnd.google-apps.document' and name contains '${escapeQueryText(documentName)}' and trashed=false`, 'id, name');
 
-    const response = await drive.files.list({
-        q: `mimeType='application/vnd.google-apps.document' and name contains '${documentName}' and trashed=false`,
-        fields: 'files(id, name)',
-        spaces: 'drive',
-    });
-
-    if (response.data.files) {
-        matchingDocs.push(
-            ...response.data.files.map((document: { id?: string | null; name?: string | null }) => ({
-                documentId: document.id!,
-                documentName: document.name!,
-            }))
-        );
-    }
-
-    return matchingDocs;
+    return files.map((document) => ({documentId: document.id!, documentName: document.name!}));
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {

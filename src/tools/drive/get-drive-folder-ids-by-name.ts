@@ -7,29 +7,15 @@ import {transport} from "../../server";
 import {tools} from "../../utils/constants";
 import {IFolderMetadata} from "../../types/drive";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
+import {escapeQueryText, listAllFiles} from "../../utils/drive";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
 
 const getDriveFolderIdsByName = async (folderName: string, auth: Auth.OAuth2Client): Promise<IFolderMetadata[]> => {
     const drive = GoogleApiClientFactory.createDriveClient(auth);
 
-    const matchingFolders: IFolderMetadata[] = [];
+    const folders = await listAllFiles(drive, `mimeType='application/vnd.google-apps.folder' and name contains '${escapeQueryText(folderName)}' and trashed=false`, 'id, name');
 
-    const response = await drive.files.list({
-        q: `mimeType='application/vnd.google-apps.folder' and name contains '${folderName}' and trashed=false`,
-        fields: 'files(id, name)',
-        spaces: 'drive',
-    });
-
-    if (response.data.files) {
-        matchingFolders.push(
-            ...response.data.files.map((folder: { id?: string | null; name?: string | null }) => ({
-                folderId: folder.id!,
-                folderName: folder.name!,
-            }))
-        );
-    }
-
-    return matchingFolders;
+    return folders.map((folder) => ({folderId: folder.id!, folderName: folder.name!}));
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {

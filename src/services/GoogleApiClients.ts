@@ -3,7 +3,8 @@ import type {Auth} from 'googleapis';
 class GoogleApiClientFactory {
     static createDriveClient(auth: Auth.OAuth2Client) {
         const {google} = require('googleapis');
-        return google.drive({version: 'v3', auth});
+        // these params are added to every Drive request. without them Google leaves out the files in shared drives
+        return google.drive({version: 'v3', auth, params: {supportsAllDrives: true, includeItemsFromAllDrives: true}});
     }
 
     static createSheetsClient(auth: Auth.OAuth2Client) {

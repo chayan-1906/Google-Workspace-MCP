@@ -7,32 +7,15 @@ import {transport} from "../../server";
 import {tools} from "../../utils/constants";
 import {ISheetMetadata} from "../../types/drive";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
+import {escapeQueryText, listAllFiles} from "../../utils/drive";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
 
 const getSheetIdsByName = async (sheetName: string, auth: Auth.OAuth2Client): Promise<ISheetMetadata[]> => {
     const drive = GoogleApiClientFactory.createDriveClient(auth);
 
-    const matchingSheets: ISheetMetadata[] = [];
+    const files = await listAllFiles(drive, `mimeType='application/vnd.google-apps.spreadsheet' and name contains '${escapeQueryText(sheetName)}' and trashed=false`, 'id, name');
 
-    // Escape single quotes for Google Drive API query
-    const escapedSheetName = sheetName.replace(/'/g, "\\'");
-
-    const response = await drive.files.list({
-        q: `mimeType='application/vnd.google-apps.spreadsheet' and name contains '${escapedSheetName}' and trashed=false`,
-        fields: 'files(id, name)',
-        spaces: 'drive',
-    });
-
-    if (response.data.files) {
-        matchingSheets.push(
-            ...response.data.files.map((sheet: { id?: string | null; name?: string | null }) => ({
-                sheetId: sheet.id!,
-                sheetName: sheet.name!,
-            }))
-        );
-    }
-
-    return matchingSheets;
+    return files.map((sheet) => ({sheetId: sheet.id!, sheetName: sheet.name!}));
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {

@@ -1,5 +1,5 @@
 import {z} from "zod";
-import type {Auth} from 'googleapis';
+import type {Auth, sheets_v4} from 'googleapis';
 import {OAuth2Client} from 'googleapis-common';
 import {McpServer} from "@modelcontextprotocol/sdk/server/mcp.js";
 import {sendError} from "mcp-utils/utils";
@@ -8,28 +8,30 @@ import {tools} from "../../utils/constants";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
 
-const clearAllConditionalFormatting = async (spreadsheetId: string, sheetId: number, auth: Auth.OAuth2Client) => {
+const clearAllConditionalFormatting = async (spreadsheetId: string, sheetId: number, auth: Auth.OAuth2Client): Promise<number> => {
     const sheets = GoogleApiClientFactory.createSheetsClient(auth);
 
-    while (true) {
-        try {
-            await sheets.spreadsheets.batchUpdate({
-                spreadsheetId,
-                requestBody: {
-                    requests: [
-                        {
-                            deleteConditionalFormatRule: {
-                                index: 0,
-                                sheetId,
-                            },
-                        },
-                    ],
-                },
-            });
-        } catch (error: any) {
-            break;
-        }
+    const {data} = await sheets.spreadsheets.get({
+        spreadsheetId,
+        fields: 'sheets(properties.sheetId,conditionalFormats)',
+    });
+    const tab = data.sheets?.find((sheet: sheets_v4.Schema$Sheet) => sheet.properties?.sheetId === sheetId);
+    if (!tab) {
+        throw new Error(`Sheet tab ${sheetId} not found`);
     }
+
+    const rules: sheets_v4.Schema$ConditionalFormatRule[] = tab.conditionalFormats ?? [];
+    if (rules.length > 0) {
+        await sheets.spreadsheets.batchUpdate({
+            spreadsheetId,
+            requestBody: {
+                // after each delete the next rule moves to index 0
+                requests: rules.map(() => ({deleteConditionalFormatRule: {index: 0, sheetId}})),
+            },
+        });
+    }
+
+    return rules.length;
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
@@ -48,13 +50,13 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
             if (!oauth2Client) return response;
 
             try {
-                await clearAllConditionalFormatting(spreadsheetId, sheetId, oauth2Client);
+                const ruleCount: number = await clearAllConditionalFormatting(spreadsheetId, sheetId, oauth2Client);
 
                 return {
                     content: [
                         {
                             type: 'text',
-                            text: `Sheet *${spreadsheetId}* conditional formatting cleared successfully! ✅`,
+                            text: `Sheet *${spreadsheetId}* conditional formatting cleared successfully! ✅\n\nRules removed: ${ruleCount}`,
                         },
                     ],
                 };

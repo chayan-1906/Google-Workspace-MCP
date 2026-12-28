@@ -13,26 +13,26 @@ const unshareSpreadsheet = async (spreadsheetId: string, emailAddresses: string[
 
     const permissions = await drive.permissions.list({
         fileId: spreadsheetId,
-        fields: 'permissions(id,emailAddress,role)',
+        fields: 'permissions(id,type,emailAddress,domain,role)',
     });
 
     const removed: string[] = [];
+    const emailsToRemove: string[] = emailAddresses === 'ALL' ? [] : emailAddresses.map((email: string) => email.toLowerCase());
 
     for (const permission of permissions.data.permissions || []) {
-        const email = permission.emailAddress;
-
         // Skip owner
-        if (!email || permission.role === 'owner') continue;
+        if (permission.role === 'owner') continue;
 
-        const shouldRemove =
-            emailAddresses === 'ALL' || (Array.isArray(emailAddresses) && emailAddresses.includes(email));
+        const email: string | undefined = permission.emailAddress;
+        const shouldRemove: boolean = emailAddresses === 'ALL' || (!!email && emailsToRemove.includes(email.toLowerCase()));
 
         if (shouldRemove) {
             await drive.permissions.delete({
                 fileId: spreadsheetId,
                 permissionId: permission.id!,
             });
-            removed.push(email);
+            // access through a link has no email address
+            removed.push(email || (permission.type === 'anyone' ? 'anyone with the link' : permission.domain || permission.id!));
         }
     }
 
@@ -49,7 +49,7 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
                 emailAddresses: z.union([
                     z.literal('ALL'),
                     z.array(z.string().email()).min(1),
-                ]).describe('Email addresses to unshare the spreadsheet from, or "ALL" to remove all collaborators'),
+                ]).describe('Email addresses to unshare the spreadsheet from, or "ALL" to remove everyone except the owner, and also the access through a link'),
             },
             annotations: {destructiveHint: true},
         },

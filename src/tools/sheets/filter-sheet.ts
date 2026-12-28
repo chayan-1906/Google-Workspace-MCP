@@ -48,11 +48,9 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
                         condition: z.object({
                             type: z.enum([
                                 'TEXT_EQ',
-                                'TEXT_NOT_EQ',
                                 'NUMBER_EQ',
-                                'NUMBER_GT',
-                                'NUMBER_LT',
-                                'BOOLEAN_EQ',
+                                'NUMBER_GREATER',
+                                'NUMBER_LESS',
                                 'DATE_BEFORE',
                                 'DATE_AFTER',
                                 'DATE_EQ',
@@ -68,7 +66,7 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
                                 .min(1),
                         }),
                     })
-                ).describe('Filter criteria per column index'),
+                ).describe('Filter criteria per column index (0-based). For checkboxes and true/false values use TEXT_EQ with TRUE or FALSE'),
             },
             annotations: {destructiveHint: true},
         },

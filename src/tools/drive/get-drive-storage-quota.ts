@@ -51,11 +51,16 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
                     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
                 };
 
+                // Google sends no limit for accounts with unlimited storage
+                const usageText: string = limit > 0
+                    ? `📈 Used: ${formatBytes(used)} (${usagePercentage}%)\n💾 Total: ${formatBytes(limit)}\n🆓 Available: ${formatBytes(Math.max(available, 0))}`
+                    : `📈 Used: ${formatBytes(used)}\n💾 Total: no limit`;
+
                 return {
                     content: [
                         {
                             type: 'text',
-                            text: `📊 **Drive Storage Usage** ✅\n\n📈 Used: ${formatBytes(used)} (${usagePercentage}%)\n💾 Total: ${formatBytes(limit)}\n🆓 Available: ${formatBytes(available)}\n🗑️ In Trash: ${formatBytes(usedInTrash)}`,
+                            text: `📊 **Drive Storage Usage** ✅\n\n${usageText}\n🗑️ In Trash: ${formatBytes(usedInTrash)}`,
                         },
                     ],
                 };

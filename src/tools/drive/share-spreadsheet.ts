@@ -12,6 +12,7 @@ const shareSpreadsheet = async (spreadsheetId: string, emailAddresses: string[],
     const drive = GoogleApiClientFactory.createDriveClient(auth);
 
     const sharedWith: string[] = [];
+    const failed: string[] = [];
 
     for (const email of emailAddresses) {
         try {
@@ -25,12 +26,16 @@ const shareSpreadsheet = async (spreadsheetId: string, emailAddresses: string[],
                 fields: 'id',
             });
             sharedWith.push(email);
-        } catch (err) {
-            console.error(`Failed to share with ${email}:`, err);
+        } catch (error: any) {
+            failed.push(`${email} (${error.message})`);
         }
     }
 
-    return {sharedWith};
+    if (!sharedWith.length) {
+        throw new Error(failed.join(', '));
+    }
+
+    return {sharedWith, failed};
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
@@ -55,12 +60,13 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
             if (!oauth2Client) return response;
 
             try {
-                const {sharedWith} = await shareSpreadsheet(spreadsheetId, emailAddresses, role, oauth2Client);
+                const {sharedWith, failed} = await shareSpreadsheet(spreadsheetId, emailAddresses, role, oauth2Client);
+                const status: string = failed.length ? 'shared, but not with everyone ⚠️' : 'shared successfully! ✅';
                 return {
                     content: [
                         {
                             type: 'text',
-                            text: `Spreadsheet *${spreadsheetId}* shared successfully! ✅\n\nShared with: ${sharedWith.join(', ')}`,
+                            text: `Spreadsheet *${spreadsheetId}* ${status}\n\nShared with: ${sharedWith.join(', ')}${failed.length ? `\nFailed for: ${failed.join(', ')}` : ''}`,
                         },
                     ],
                 };

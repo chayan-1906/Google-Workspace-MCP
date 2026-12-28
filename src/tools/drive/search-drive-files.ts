@@ -13,7 +13,7 @@ const searchDriveFiles = async (query: string, auth: Auth.OAuth2Client, pageSize
 
     let searchQuery = query;
     if (mimeType) {
-        searchQuery = `${query} and mimeType='${mimeType}'`;
+        searchQuery = `(${query}) and mimeType='${mimeType}'`;
     }
 
     const response = await drive.files.list({

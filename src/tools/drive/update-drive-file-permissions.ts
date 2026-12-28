@@ -18,6 +18,8 @@ const updateDriveFilePermissions = async (fileId: string, email: string, role: s
             type: 'user',
             emailAddress: email,
         },
+        // Google asks for this extra confirmation when the owner changes
+        transferOwnership: role === 'owner',
         fields: 'id',
     });
 

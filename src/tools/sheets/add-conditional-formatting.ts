@@ -8,11 +8,17 @@ import {tools} from "../../utils/constants";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
 
-const addConditionalFormatting = async (spreadsheetId: string, sheetId: number, startRowIndex: number, endRowIndex: number, startColumnIndex: number, endColumnIndex: number, conditionValue: string, conditionType: string, backgroundColor: object, auth: Auth.OAuth2Client) => {
+const addConditionalFormatting = async (spreadsheetId: string, sheetId: number, startRowIndex: number, endRowIndex: number, startColumnIndex: number, endColumnIndex: number, conditionValue: string | undefined, conditionType: string, backgroundColor: object, auth: Auth.OAuth2Client) => {
     const sheets = GoogleApiClientFactory.createSheetsClient(auth);
 
     if (startRowIndex >= endRowIndex || startColumnIndex >= endColumnIndex) {
         throw new Error('Invalid range: start indices must be less than end indices');
+    }
+
+    // Google does not accept a value for these two
+    const needsValue: boolean = conditionType !== 'BLANK' && conditionType !== 'NOT_BLANK';
+    if (needsValue && !conditionValue) {
+        throw new Error(`${conditionType} needs a conditionValue`);
     }
 
     await sheets.spreadsheets.batchUpdate({
@@ -34,11 +40,7 @@ const addConditionalFormatting = async (spreadsheetId: string, sheetId: number, 
                             booleanRule: {
                                 condition: {
                                     type: conditionType,
-                                    values: [
-                                        {
-                                            userEnteredValue: conditionValue,
-                                        },
-                                    ],
+                                    values: needsValue ? [{userEnteredValue: conditionValue}] : undefined,
                                 },
                                 format: {
                                     backgroundColor,
@@ -65,8 +67,8 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
                 endRowIndex: z.number().describe('End row index (exclusive)'),
                 startColumnIndex: z.number().describe('Start column index (inclusive)'),
                 endColumnIndex: z.number().describe('End column index (exclusive)'),
-                conditionValue: z.string().describe('Value to compare (e.g., 100)'),
-                conditionType: z.enum(['NUMBER_GREATER', 'NUMBER_GREATER_THAN_EQ', 'NUMBER_LESS', 'NUMBER_LESS_THAN_EQ', 'NUMBER_EQ', 'NUMBER_NOT_EQ', 'TEXT_CONTAINS', 'TEXT_NOT_CONTAINS', 'TEXT_STARTS_WITH', 'TEXT_ENDS_WITH', 'TEXT_EQ', 'TEXT_NOT_EQ', 'DATE_EQ', 'DATE_BEFORE', 'DATE_AFTER', 'DATE_ON_OR_BEFORE', 'DATE_ON_OR_AFTER', 'BLANK', 'NOT_BLANK', 'CUSTOM_FORMULA']).describe('The type of condition to apply'),
+                conditionValue: z.string().optional().describe('Value to compare (e.g., 100). Not needed for BLANK and NOT_BLANK'),
+                conditionType: z.enum(['NUMBER_GREATER', 'NUMBER_GREATER_THAN_EQ', 'NUMBER_LESS', 'NUMBER_LESS_THAN_EQ', 'NUMBER_EQ', 'NUMBER_NOT_EQ', 'TEXT_CONTAINS', 'TEXT_NOT_CONTAINS', 'TEXT_STARTS_WITH', 'TEXT_ENDS_WITH', 'TEXT_EQ', 'DATE_EQ', 'DATE_BEFORE', 'DATE_AFTER', 'BLANK', 'NOT_BLANK', 'CUSTOM_FORMULA']).describe('The type of condition to apply'),
                 backgroundColor: z.object({
                     red: z.number(),
                     green: z.number(),

@@ -6,6 +6,7 @@ import {sendError} from "mcp-utils/utils";
 import {transport} from "../../server";
 import {tools} from "../../utils/constants";
 import {IFolderItem} from "../../types/drive";
+import {listAllFiles} from "../../utils/drive";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
 
@@ -22,16 +23,13 @@ function getReadableMimeType(mimeType: string): string {
 const getDriveFolderContentById = async (folderId: string, auth: Auth.OAuth2Client): Promise<IFolderItem[]> => {
     const drive = GoogleApiClientFactory.createDriveClient(auth);
 
-    const response = await drive.files.list({
-        q: `'${folderId}' in parents and trashed=false`,
-        fields: 'files(id, mimeType, name)',
-    });
+    const files = await listAllFiles(drive, `'${folderId}' in parents and trashed=false`, 'id, mimeType, name');
 
-    return response.data.files?.map((file: { id?: string | null; mimeType?: string | null; name?: string | null }) => ({
+    return files.map((file) => ({
         fileId: file.id!,
         mimeType: getReadableMimeType(file.mimeType!),
         fileName: file.name!,
-    })) ?? [];
+    }));
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {

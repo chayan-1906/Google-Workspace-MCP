@@ -22,3 +22,16 @@ export interface IFolderItem {
     mimeType: string;
     fileName: string;
 }
+
+// copy-drive-folder:: everything inside a folder
+export interface IFolderTree {
+    files: { id: string; name: string }[];
+    folders: { name: string; content: IFolderTree }[];
+}
+
+// copy-drive-folder
+export interface ICopyCount {
+    files: number;
+    folders: number;
+    failedFiles: string[];
+}

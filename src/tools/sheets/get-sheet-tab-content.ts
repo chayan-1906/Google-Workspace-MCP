@@ -15,10 +15,25 @@ const getSheetTabContent = async (spreadsheetId: string, auth: Auth.OAuth2Client
         spreadsheetId,
         includeGridData: false,
         ranges,
-        fields: 'sheets(properties(title,sheetId),data.rowData.values.formattedValue)',
+        fields: 'sheets(properties(title,sheetId),data(startRow,startColumn,rowData.values.formattedValue))',
     });
 
     return response.data.sheets || [];
+}
+
+// 0 is A, 25 is Z, 26 is AA
+const getColumnLetter = (columnIndex: number): string => (columnIndex >= 26 ? getColumnLetter(Math.floor(columnIndex / 26) - 1) : '') + String.fromCharCode(65 + columnIndex % 26);
+
+// one block for each range, with the row numbers of the sheet. Google leaves out startRow and startColumn when they are 0
+const formatBlock = (block: sheets_v4.Schema$GridData): string => {
+    const lines: string[] = (block.rowData ?? []).map((row: sheets_v4.Schema$RowData, i: number) => {
+        const cells: string = (row.values || []).map((cell: sheets_v4.Schema$CellData) => cell.formattedValue || '').join(' | ');
+        return `${(block.startRow ?? 0) + i + 1}. ${cells}`;
+    });
+    if (lines.length > 0 && block.startColumn) {
+        lines.unshift(`(first column shown: ${getColumnLetter(block.startColumn)})`);
+    }
+    return lines.join('\n');
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
@@ -56,18 +71,12 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
 
                 const contentBlocks = sheets.map((sheet: sheets_v4.Schema$Sheet, sheetIndex: number) => {
                     const title = sheet.properties?.title || `Sheet${sheetIndex + 1}`;
-                    const sheetId = sheet.properties?.sheetId;
-                    const rowData = sheet.data?.flatMap((d: sheets_v4.Schema$GridData) => d.rowData || []) || [];
-
-                    const lines = rowData.map((row: sheets_v4.Schema$RowData, i: number) => {
-                        const cells = (row.values || []).map((cell: sheets_v4.Schema$CellData) => cell.formattedValue || '').join(' | ');
-                        return `${i + 1}. ${cells}`;
-                    });
+                    const text: string = (sheet.data ?? []).map(formatBlock).filter(Boolean).join('\n\n');
 
                     return {
                         type: 'text' as const,
-                        text: lines.length
-                            ? `📊 Contents from sheet ${title}:\n\n${lines.join('\n')}`
+                        text: text
+                            ? `📊 Contents from sheet ${title}, with the row numbers of the sheet:\n\n${text}`
                             : `No content found in ${title}.`,
                     };
                 });

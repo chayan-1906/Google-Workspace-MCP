@@ -20,7 +20,7 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
     server.registerTool(
         tools.deleteDoc,
         {
-            description: 'Deletes a Google Docs document',
+            description: 'Permanently deletes a Google Docs document. It does not go to the trash and can not be restored',
             inputSchema: {
                 documentId: z.string().describe('The ID of the Google Doc to be deleted from Google Drive'),
             },

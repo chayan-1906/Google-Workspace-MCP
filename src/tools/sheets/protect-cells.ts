@@ -43,7 +43,7 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
     server.registerTool(
         tools.protectCells,
         {
-            description: 'Adds a protected range to specific cells with a warning in a Google Spreadsheet',
+            description: 'Protects cells in a Google Spreadsheet, so only the owner and the given editors can change them',
             inputSchema: {
                 spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
                 sheetId: z.number().describe('Numeric ID of the sheet tab'),

@@ -23,7 +23,8 @@ const insertColumn = async (spreadsheetId: string, sheetId: number, columnIndex:
                             startIndex: columnIndex,
                             endIndex: columnIndex + 1,
                         },
-                        inheritFromBefore: true,
+                        // the new column looks like the column before it. the first column has none before it
+                        inheritFromBefore: columnIndex > 0,
                     },
                 },
             ],
