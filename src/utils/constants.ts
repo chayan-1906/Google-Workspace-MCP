@@ -69,9 +69,9 @@ const tools = {
     /** google docs */
     getDocContent: 'get-doc-content',
     appendDocText: 'append-doc-text',
-    // addDocTab: 'add-doc-tab',
-    // renameDocTab: 'rename-doc-tab',
-    // deleteDocTab: 'delete-doc-tab',
+    addDocTab: 'add-doc-tab',
+    renameDocTab: 'rename-doc-tab',
+    deleteDocTab: 'delete-doc-tab',
     findTextIndices: 'find-text-indices',
     insertTextAtPosition: 'insert-text-at-position',
     // findAndReplaceTextDoc: 'find-and-replace-text-doc',
