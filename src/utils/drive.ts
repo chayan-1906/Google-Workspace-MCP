@@ -1,6 +1,5 @@
 import {isUtf8} from "buffer";
 import type {drive_v3} from "googleapis";
-import {extractText, getDocumentProxy} from "unpdf";
 
 // a text inside a Drive search query stands between single quotes, so a quote or backslash in it needs a backslash before it
 const escapeQueryText = (text: string): string => text.replace(/[\\']/g, '\\$&');
@@ -36,18 +35,6 @@ const decodeText = (bytes: Buffer): string | null => {
     return isUtf8(bytes) ? bytes.toString('utf8').replace(/^﻿/, '') : bytes.toString('latin1');
 }
 
-const getPdfText = async (bytes: Buffer): Promise<string> => {
-    // verbosity 0 keeps the package from writing warnings to the console, where they could mix with the MCP messages
-    const pdf = await getDocumentProxy(new Uint8Array(bytes), {verbosity: 0});
-
-    try {
-        const {text: pages} = await extractText(pdf);
-        return pages.map((page, index) => `[Page ${index + 1}]\n${page.trim() || '(no text, this page may be only a picture)'}`).join('\n\n');
-    } finally {
-        await pdf.loadingTask.destroy();
-    }
-}
-
 const MAX_PART_LENGTH = 20000;
 
 // a part ends at the end of a line when it can, so that lines are not cut in the middle
@@ -69,4 +56,4 @@ const splitIntoParts = (text: string): string[] => {
     return [...parts, text.slice(start)];
 }
 
-export {escapeQueryText, listAllFiles, decodeText, getPdfText, splitIntoParts};
+export {escapeQueryText, listAllFiles, decodeText, splitIntoParts};
