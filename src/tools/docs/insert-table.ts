@@ -8,7 +8,7 @@ import {tools} from "../../utils/constants";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
 
-const insertTable = async (documentId: string, index: number, rows: number, columns: number, tabId: string | undefined, auth: Auth.OAuth2Client) => {
+const insertTable = async (documentId: string, index: number, rows: number, columns: number, data: string[][], tabId: string | undefined, auth: Auth.OAuth2Client) => {
     const docs = GoogleApiClientFactory.createDocsClient(auth);
 
     const location: any = {
@@ -18,6 +18,14 @@ const insertTable = async (documentId: string, index: number, rows: number, colu
     if (tabId) {
         location.tabId = tabId;
     }
+
+    // in a new table the text of the first cell is 4 places after the index. each cell takes 2 places, and each row 1 more
+    const cellTexts = data.flatMap((row: string[], rowIndex: number) => row.map((text: string, columnIndex: number) => ({
+        insertText: {
+            location: {...location, index: index + 4 + rowIndex * (columns * 2 + 1) + columnIndex * 2},
+            text,
+        },
+    }))).filter(({insertText}) => insertText.text);
 
     await docs.documents.batchUpdate({
         documentId,
@@ -30,6 +38,8 @@ const insertTable = async (documentId: string, index: number, rows: number, colu
                         columns: columns,
                     },
                 },
+                // from the last cell to the first, so that a new text does not move the cells that still have to be filled
+                ...cellTexts.reverse(),
             ],
         },
     });
@@ -39,22 +49,28 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
     server.registerTool(
         tools.insertTable,
         {
-            description: 'Inserts a table with specified rows and columns at a given position in a Google Docs document',
+            description: 'Inserts a table at a given position in a Google Docs document, filled with data or empty. Give either data, or rows and columns',
             inputSchema: {
                 documentId: z.string().describe('The ID of the Google Doc'),
                 index: z.number().describe('The position index where the table should be inserted (0-based)'),
-                rows: z.number().min(1).max(20).describe('Number of rows for the table (1-20)'),
-                columns: z.number().min(1).max(20).describe('Number of columns for the table (1-20)'),
+                data: z.array(z.array(z.string())).optional().describe('The text of all cells, row by row, for example [["Name", "Marks"], ["Asha", "81"]]. The table gets the size of the data'),
+                rows: z.number().min(1).max(20).optional().describe('Number of rows for an empty table (1-20)'),
+                columns: z.number().min(1).max(20).optional().describe('Number of columns for an empty table (1-20)'),
                 tabId: z.string().optional().describe('Tab ID if document has multiple tabs'),
             },
             annotations: {destructiveHint: false},
         },
-        async ({documentId, index, rows, columns, tabId}) => {
+        async ({documentId, index, data = [], rows: emptyRows = 0, columns: emptyColumns = 0, tabId}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);
             if (!oauth2Client) return response;
 
             try {
-                await insertTable(documentId, index, rows, columns, tabId, oauth2Client);
+                // rows and columns can also be bigger than the data, then the other cells stay empty
+                const rows: number = Math.max(emptyRows, data.length);
+                const columns: number = Math.max(emptyColumns, ...data.map((row: string[]) => row.length));
+                if (!rows || !columns) throw new Error('Give either data, or rows and columns');
+
+                await insertTable(documentId, index, rows, columns, data, tabId, oauth2Client);
 
                 return {
                     content: [
