@@ -7,59 +7,15 @@ import {transport} from "../../server";
 import {ITextMatch} from "../../types/docs";
 import {tools} from "../../utils/constants";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
+import {findTextInContent, getDocTab} from "../../utils/docs";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
 
-const findTextIndices = async (documentId: string, searchText: string, caseSensitive: boolean, auth: Auth.OAuth2Client): Promise<ITextMatch[]> => {
+const findTextIndices = async (documentId: string, searchText: string, caseSensitive: boolean, tabId: string | undefined, auth: Auth.OAuth2Client): Promise<ITextMatch[]> => {
     const docs = GoogleApiClientFactory.createDocsClient(auth);
 
-    const res = await docs.documents.get({documentId});
-    const content = res.data.body?.content || [];
+    const {content} = await getDocTab(docs, documentId, tabId);
 
-    const matches: ITextMatch[] = [];
-    const searchPattern = caseSensitive ? searchText : searchText.toLowerCase();
-
-    const processElements = (elements: any[]) => {
-        for (const element of elements) {
-            if (element.paragraph) {
-                for (const elem of element.paragraph.elements || []) {
-                    if (elem.textRun?.content && elem.startIndex !== undefined && elem.endIndex !== undefined) {
-                        const text = elem.textRun.content;
-                        const textToSearch = caseSensitive ? text : text.toLowerCase();
-
-                        let startPos = 0;
-                        while (true) {
-                            const index = textToSearch.indexOf(searchPattern, startPos);
-                            if (index === -1) break;
-
-                            matches.push({
-                                startIndex: elem.startIndex + index,
-                                endIndex: elem.startIndex + index + searchText.length,
-                                text: text.substring(index, index + searchText.length)
-                            });
-
-                            startPos = index + 1;
-                        }
-                    }
-                }
-            }
-
-            if (element.table) {
-                for (const row of element.table.tableRows || []) {
-                    for (const cell of row.tableCells || []) {
-                        processElements(cell.content || []);
-                    }
-                }
-            }
-
-            if (element.tableOfContents) {
-                processElements(element.tableOfContents.content || []);
-            }
-        }
-    };
-
-    processElements(content);
-
-    return matches.sort((a, b) => a.startIndex - b.startIndex);
+    return findTextInContent(content, searchText, caseSensitive);
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
@@ -71,15 +27,16 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
                 documentId: z.string().describe('The ID of the Google Docs document'),
                 searchText: z.string().describe('Text to search for'),
                 caseSensitive: z.boolean().optional().default(false).describe('Whether search should be case sensitive'),
+                tabId: z.string().optional().describe('The ID of the tab, from get-doc-content. Leave it out to use the first tab'),
             },
             annotations: {readOnlyHint: true},
         },
-        async ({documentId, searchText, caseSensitive = false}) => {
+        async ({documentId, searchText, caseSensitive = false, tabId}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);
             if (!oauth2Client) return response;
 
             try {
-                const matches = await findTextIndices(documentId, searchText, caseSensitive, oauth2Client);
+                const matches = await findTextIndices(documentId, searchText, caseSensitive, tabId, oauth2Client);
 
                 if (matches.length === 0) {
                     return {

@@ -4,6 +4,7 @@ import {OAuth2Client} from 'googleapis-common';
 import {McpServer} from "@modelcontextprotocol/sdk/server/mcp.js";
 import {sendError} from "mcp-utils/utils";
 import {transport} from "../../server";
+import {getDocTab} from "../../utils/docs";
 import {tools} from "../../utils/constants";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
@@ -106,8 +107,7 @@ const updateTable = async (documentId: string, tableStartIndex: number, operatio
             });
         }
     } else if (operation === 'updateCell' && rowIndex !== undefined && columnIndex !== undefined && cellContent !== undefined) {
-        const doc = await docs.documents.get({documentId});
-        const content = doc.data.body?.content || [];
+        const {content} = await getDocTab(docs, documentId, tabId);
 
         let table = null;
         for (const element of content) {
@@ -131,30 +131,40 @@ const updateTable = async (documentId: string, tableStartIndex: number, operatio
             throw new Error(`Column ${columnIndex} not found in row ${rowIndex}`);
         }
 
-        const cellStartIndex = cell.startIndex;
-        const cellEndIndex = cell.endIndex;
+        // the text starts one position after the cell, and the last line break of a cell can not be deleted
+        const textStartIndex: number = cell.content[0].startIndex;
+        const textEndIndex: number = cell.endIndex - 1;
 
-        if (cellStartIndex === undefined || cellEndIndex === undefined) {
-            throw new Error('Unable to determine cell indices');
+        if (textEndIndex > textStartIndex) {
+            requests.push({
+                deleteContentRange: {
+                    range: {
+                        startIndex: textStartIndex,
+                        endIndex: textEndIndex,
+                        tabId,
+                    },
+                },
+            });
         }
 
-        requests.push({
-            deleteContentRange: {
-                range: {
-                    startIndex: cellStartIndex,
-                    endIndex: cellEndIndex - 1,
+        if (cellContent) {
+            requests.push({
+                insertText: {
+                    location: {
+                        index: textStartIndex,
+                        tabId,
+                    },
+                    text: cellContent,
                 },
-            },
-        });
+            });
+        }
 
-        requests.push({
-            insertText: {
-                location: {
-                    index: cellStartIndex,
-                },
-                text: cellContent,
-            },
-        });
+        // the cell is already empty and has to stay empty
+        if (requests.length === 0) {
+            return;
+        }
+    } else {
+        throw new Error(`${operation} needs ${operation === 'updateCell' ? 'rowIndex, columnIndex and cellContent' : operation.endsWith('Rows') ? 'rowIndex' : 'columnIndex'}`);
     }
 
     await docs.documents.batchUpdate({

@@ -5,79 +5,40 @@ import {McpServer} from "@modelcontextprotocol/sdk/server/mcp.js";
 import {sendError} from "mcp-utils/utils";
 import {transport} from "../../server";
 import {tools} from "../../utils/constants";
+import {ITextMatch} from "../../types/docs";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
+import {findTextInContent, getDocTab} from "../../utils/docs";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
 
-const findTextInDoc = async (documentId: string, searchText: string, auth: Auth.OAuth2Client): Promise<{ startIndex: number, endIndex: number }[]> => {
+const findTextInDoc = async (documentId: string, searchText: string, tabId: string | undefined, auth: Auth.OAuth2Client): Promise<ITextMatch[]> => {
     const docs = GoogleApiClientFactory.createDocsClient(auth);
-    const res = await docs.documents.get({documentId});
 
-    const matches: { startIndex: number, endIndex: number }[] = [];
-    const content = res.data.body?.content || [];
+    const {content} = await getDocTab(docs, documentId, tabId);
 
-    const processContent = (elements: any[], baseIndex: number = 0) => {
-        let currentIndex = baseIndex;
-
-        for (const element of elements) {
-            if (element.paragraph) {
-                for (const elem of element.paragraph.elements || []) {
-                    if (elem.textRun?.content) {
-                        const text = elem.textRun.content;
-                        const searchLower = searchText.toLowerCase();
-                        const textLower = text.toLowerCase();
-
-                        let searchIndex = 0;
-                        while (searchIndex < text.length) {
-                            const index = textLower.indexOf(searchLower, searchIndex);
-                            if (index === -1) break;
-
-                            matches.push({
-                                startIndex: Math.max(1, currentIndex + index),
-                                endIndex: currentIndex + index + searchText.length
-                            });
-
-                            searchIndex = index + 1;
-                        }
-                        currentIndex += text.length;
-                    }
-                }
-            }
-            if (element.table) {
-                for (const row of element.table.tableRows || []) {
-                    for (const cell of row.tableCells || []) {
-                        processContent(cell.content || [], currentIndex);
-                    }
-                }
-            }
-        }
-    };
-
-    processContent(content, 1);
-    return matches;
+    return findTextInContent(content, searchText, false);
 }
 
-const insertLinkInDoc = async (documentId: string, url: string, startIndex: number, endIndex: number, auth: Auth.OAuth2Client) => {
+const insertLinksInDoc = async (documentId: string, url: string, ranges: { startIndex: number; endIndex: number }[], tabId: string | undefined, auth: Auth.OAuth2Client) => {
     const docs = GoogleApiClientFactory.createDocsClient(auth);
 
     await docs.documents.batchUpdate({
         documentId,
         requestBody: {
-            requests: [
-                {
-                    updateTextStyle: {
-                        range: {
-                            startIndex,
-                            endIndex
-                        },
-                        textStyle: {
-                            link: {
-                                url: url
-                            }
-                        },
-                        fields: 'link'
-                    }
+            requests: ranges.map(({startIndex, endIndex}) => ({
+                updateTextStyle: {
+                    range: {
+                        startIndex,
+                        endIndex,
+                        tabId,
+                    },
+                    textStyle: {
+                        link: {
+                            url: url
+                        }
+                    },
+                    fields: 'link'
                 }
-            ]
+            })),
         }
     });
 }
@@ -93,16 +54,17 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
                 startIndex: z.number().optional().describe('The start index of the text to link (0-based, inclusive)'),
                 endIndex: z.number().optional().describe('The end index of the text to link (0-based, exclusive)'),
                 searchText: z.string().optional().describe('Text to search for - links ALL occurrences found'),
+                tabId: z.string().optional().describe('The ID of the tab, from get-doc-content. Leave it out to use the first tab'),
             },
             annotations: {destructiveHint: true},
         },
-        async ({documentId, url, startIndex, endIndex, searchText}) => {
+        async ({documentId, url, startIndex, endIndex, searchText, tabId}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);
             if (!oauth2Client) return response;
 
             try {
                 if (searchText) {
-                    const matches = await findTextInDoc(documentId, searchText, oauth2Client);
+                    const matches = await findTextInDoc(documentId, searchText, tabId, oauth2Client);
 
                     if (matches.length === 0) {
                         return {
@@ -115,9 +77,7 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
                         };
                     }
 
-                    for (const match of matches.reverse()) {
-                        await insertLinkInDoc(documentId, url, match.startIndex, match.endIndex, oauth2Client);
-                    }
+                    await insertLinksInDoc(documentId, url, matches, tabId, oauth2Client);
 
                     return {
                         content: [
@@ -130,7 +90,7 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
                 }
 
                 if (startIndex !== undefined && endIndex !== undefined) {
-                    await insertLinkInDoc(documentId, url, startIndex, endIndex, oauth2Client);
+                    await insertLinksInDoc(documentId, url, [{startIndex, endIndex}], tabId, oauth2Client);
                     return {
                         content: [
                             {

@@ -12,55 +12,32 @@ const removeAllFormattingDoc = async (documentId: string, startIndex: number, en
     const docs = GoogleApiClientFactory.createDocsClient(auth);
 
     const requests: any[] = [];
+    const range = {startIndex, endIndex, tabId};
+
+    // Remove bullets/numbering first, because Google adds an indent when it removes them
+    requests.push({
+        deleteParagraphBullets: {range},
+    });
+
+    // a field that is listed in fields but has no value goes back to the normal style of the Doc
+    // Remove paragraph formatting
+    requests.push({
+        updateParagraphStyle: {
+            range,
+            paragraphStyle: {
+                namedStyleType: 'NORMAL_TEXT',
+                direction: 'LEFT_TO_RIGHT',
+            },
+            fields: 'namedStyleType,direction,alignment,lineSpacing,spaceAbove,spaceBelow,indentFirstLine,indentStart,indentEnd',
+        },
+    });
 
     // Remove text formatting
     requests.push({
         updateTextStyle: {
-            range: {
-                startIndex,
-                endIndex,
-                segmentId: tabId,
-            },
-            textStyle: {
-                bold: false,
-                italic: false,
-                underline: false,
-                strikethrough: false,
-                smallCaps: false,
-                baselineOffset: 'NONE',
-                backgroundColor: {},
-                foregroundColor: {},
-            },
-            fields: 'bold,italic,underline,strikethrough,smallCaps,baselineOffset,backgroundColor,foregroundColor',
-        },
-    });
-
-    // Remove paragraph formatting
-    requests.push({
-        updateParagraphStyle: {
-            range: {
-                startIndex,
-                endIndex,
-                segmentId: tabId,
-            },
-            paragraphStyle: {
-                namedStyleType: 'NORMAL_TEXT',
-                alignment: 'START',
-                lineSpacing: 100,
-                direction: 'LEFT_TO_RIGHT',
-            },
-            fields: 'namedStyleType,alignment,lineSpacing,direction',
-        },
-    });
-
-    // Remove bullets/numbering
-    requests.push({
-        deleteParagraphBullets: {
-            range: {
-                startIndex,
-                endIndex,
-                segmentId: tabId,
-            },
+            range,
+            textStyle: {},
+            fields: 'bold,italic,underline,strikethrough,smallCaps,baselineOffset,backgroundColor,foregroundColor,fontSize,weightedFontFamily',
         },
     });
 

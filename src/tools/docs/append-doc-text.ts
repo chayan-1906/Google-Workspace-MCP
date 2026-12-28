@@ -5,18 +5,17 @@ import {McpServer} from "@modelcontextprotocol/sdk/server/mcp.js";
 import {sendError} from "mcp-utils/utils";
 import {transport} from "../../server";
 import {tools} from "../../utils/constants";
+import {getDocTab, getPositionedText} from "../../utils/docs";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
 
-const appendDocText = async (documentId: string, text: string, auth: Auth.OAuth2Client) => {
+const appendDocText = async (documentId: string, text: string, tabId: string | undefined, auth: Auth.OAuth2Client) => {
     const docs = GoogleApiClientFactory.createDocsClient(auth);
 
-    const doc = await docs.documents.get({documentId});
-    const endIndex = doc.data.body?.content?.slice(-1)[0]?.endIndex;
-
-    if (!endIndex) {
-        throw new Error('Unable to determine document end index');
-    }
+    const {content} = await getDocTab(docs, documentId, tabId);
+    // a tab always ends with a paragraph
+    const lastParagraph: any = content[content.length - 1];
+    const isLastLineEmpty: boolean = getPositionedText(lastParagraph) === '\n';
 
     await docs.documents.batchUpdate({
         documentId,
@@ -25,9 +24,10 @@ const appendDocText = async (documentId: string, text: string, auth: Auth.OAuth2
                 {
                     insertText: {
                         location: {
-                            index: endIndex - 1,
+                            index: lastParagraph.endIndex - 1,
+                            tabId,
                         },
-                        text: text + '\n',
+                        text: isLastLineEmpty ? text : `\n${text}`,
                     },
                 },
             ],
@@ -39,19 +39,20 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
     server.registerTool(
         tools.appendDocText,
         {
-            description: 'Appends text content to the end of a Google Docs document',
+            description: 'Appends text content to the end of a tab of a Google Docs document, on a new line',
             inputSchema: {
                 documentId: z.string().describe('The ID for the Google Docs document to modify'),
-                text: z.string().describe('The text content to append at the document end (newline automatically added)'),
+                text: z.string().min(1).describe('The text content to append at the end. It starts on a new line automatically'),
+                tabId: z.string().optional().describe('The ID of the tab, from get-doc-content. Leave it out to use the first tab'),
             },
             annotations: {destructiveHint: false},
         },
-        async ({documentId, text}) => {
+        async ({documentId, text, tabId}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);
             if (!oauth2Client) return response;
 
             try {
-                await appendDocText(documentId, text, oauth2Client);
+                await appendDocText(documentId, text, tabId, oauth2Client);
 
                 return {
                     content: [

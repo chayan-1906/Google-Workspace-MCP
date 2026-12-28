@@ -5,120 +5,73 @@ import {McpServer} from "@modelcontextprotocol/sdk/server/mcp.js";
 import {sendError} from "mcp-utils/utils";
 import {transport} from "../../server";
 import {tools} from "../../utils/constants";
+import {ITextMatch} from "../../types/docs";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
+import {getDocTab, getParagraphElements} from "../../utils/docs";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
 
-const removeDocHyperlinks = async (documentId: string, auth: Auth.OAuth2Client, searchText?: string, removeAll: boolean = false, occurrence?: number) => {
-    const docs = GoogleApiClientFactory.createDocsClient(auth);
+const findLinksInContent = (content: any[]): ITextMatch[] => getParagraphElements(content).flatMap((element: any) => {
+    const links: (ITextMatch & { target: string })[] = [];
 
-    // Get the document content to find hyperlinks
-    const doc = await docs.documents.get({documentId});
-    const content = doc.data.body?.content || [];
-
-    const requests: any[] = [];
-
-    // Helper function to find links in content elements
-    const findLinksInContent = (elements: any[], baseIndex: number = 0) => {
-        const links: Array<{ startIndex: number, endIndex: number, text: string }> = [];
-
-        for (const element of elements) {
-            if (element.paragraph) {
-                for (const elem of element.paragraph.elements || []) {
-                    if (elem.textRun?.content && elem.textRun.textStyle?.link) {
-                        const startIndex = elem.startIndex + baseIndex;
-                        const endIndex = elem.endIndex + baseIndex;
-                        const text = elem.textRun.content;
-
-                        // If searchText is provided, only include links that contain the search text
-                        if (!searchText || text.includes(searchText)) {
-                            links.push({startIndex, endIndex, text});
-                        }
-                    }
-                }
-            }
-
-            // Handle tables
-            if (element.table) {
-                for (const row of element.table.tableRows || []) {
-                    for (const cell of row.tableCells || []) {
-                        const cellLinks = findLinksInContent(cell.content || [], baseIndex);
-                        links.push(...cellLinks);
-                    }
-                }
-            }
+    for (const part of element.paragraph.elements ?? []) {
+        if (!part.textRun?.textStyle?.link) {
+            continue;
         }
 
-        return links;
-    };
+        const target: string = JSON.stringify(part.textRun.textStyle.link);
+        const previousLink = links[links.length - 1];
+        // a link that is partly bold or coloured comes in several parts, but it is one link
+        if (previousLink?.target === target && previousLink.endIndex === part.startIndex) {
+            previousLink.endIndex = part.endIndex;
+            previousLink.text += part.textRun.content;
+        } else {
+            links.push({startIndex: part.startIndex, endIndex: part.endIndex, text: part.textRun.content, target});
+        }
+    }
 
-    const allLinks = findLinksInContent(content);
+    return links;
+});
 
-    if (allLinks.length === 0) {
+const removeDocHyperlinks = async (documentId: string, auth: Auth.OAuth2Client, searchText?: string, occurrence?: number, tabId?: string) => {
+    const docs = GoogleApiClientFactory.createDocsClient(auth);
+
+    const {content} = await getDocTab(docs, documentId, tabId);
+    const matchingLinks: ITextMatch[] = findLinksInContent(content)
+        .filter((link: ITextMatch) => !searchText || link.text.toLowerCase().includes(searchText.toLowerCase()));
+
+    if (matchingLinks.length === 0) {
         throw new Error(searchText ?
             `No hyperlinks found containing text "${searchText}"` :
-            'No hyperlinks found in the document'
+            'No hyperlinks found in this tab'
         );
     }
 
-    // Sort links by startIndex in ascending order to maintain consistent ordering
-    allLinks.sort((a, b) => a.startIndex - b.startIndex);
-
-    let linksToRemove: typeof allLinks = [];
-
-    if (removeAll) {
-        linksToRemove = allLinks;
-    } else if (searchText && occurrence) {
-        // Filter links that match the search text
-        const matchingLinks = allLinks.filter(link => link.text.includes(searchText));
-
-        if (matchingLinks.length === 0) {
-            throw new Error(`No hyperlinks found containing text "${searchText}"`);
-        }
-
-        if (occurrence > matchingLinks.length) {
-            throw new Error(`Only ${matchingLinks.length} hyperlink(s) found containing "${searchText}", but you requested occurrence ${occurrence}`);
-        }
-
-        // Get the specific occurrence (1-based index)
-        linksToRemove = [matchingLinks[occurrence - 1]];
-    } else if (searchText && !occurrence) {
-        // Remove all links containing the search text (original behavior)
-        linksToRemove = allLinks.filter(link => link.text.includes(searchText));
+    if (occurrence && occurrence > matchingLinks.length) {
+        throw new Error(`Only ${matchingLinks.length} hyperlink(s) found containing "${searchText}", but you requested occurrence ${occurrence}`);
     }
 
-    if (linksToRemove.length === 0) {
-        throw new Error(`No hyperlinks found matching the criteria`);
-    }
+    const linksToRemove: ITextMatch[] = occurrence ? [matchingLinks[occurrence - 1]] : matchingLinks;
 
-    // Sort in descending order by startIndex to avoid index shifting issues during removal
-    linksToRemove.sort((a, b) => b.startIndex - a.startIndex);
-
-    // Create requests to remove links (update text style to remove link property)
-    for (const link of linksToRemove) {
-        requests.push({
-            updateTextStyle: {
-                range: {
-                    startIndex: link.startIndex,
-                    endIndex: link.endIndex,
-                },
-                textStyle: {
-                    link: null, // Remove the link
-                },
-                fields: 'link',
-            },
-        });
-    }
-
-    // Execute the batch update
     await docs.documents.batchUpdate({
         documentId,
         requestBody: {
-            requests,
+            requests: linksToRemove.map((link: ITextMatch) => ({
+                updateTextStyle: {
+                    range: {
+                        startIndex: link.startIndex,
+                        endIndex: link.endIndex,
+                        tabId,
+                    },
+                    // a field that is listed in fields but has no value here is removed
+                    textStyle: {},
+                    fields: 'link',
+                },
+            })),
         },
     });
 
     return {
-        removedCount: requests.length,
+        removedCount: linksToRemove.length,
         links: linksToRemove.map(link => ({
             text: link.text.trim(),
             startIndex: link.startIndex,
@@ -135,12 +88,13 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
             inputSchema: {
                 documentId: z.string().describe('The ID for the Google Docs document to modify'),
                 searchText: z.string().optional().describe('Optional text to search for. Only hyperlinks containing this text will be removed. If not provided, you must set removeAll to true.'),
-                removeAll: z.boolean().optional().default(false).describe('Set to true to remove all hyperlinks in the document. Required if searchText is not provided.'),
-                occurrence: z.number().optional().describe('Optional: Which occurrence of the searchText to remove (1-based). If not provided, removes all occurrences of searchText.'),
+                removeAll: z.boolean().optional().default(false).describe('Set to true to remove all hyperlinks in the tab. Required if searchText is not provided.'),
+                occurrence: z.number().min(1).optional().describe('Optional: Which occurrence of the searchText to remove (1-based). If not provided, removes all occurrences of searchText.'),
+                tabId: z.string().optional().describe('The ID of the tab, from get-doc-content. Leave it out to use the first tab'),
             },
             annotations: {destructiveHint: true},
         },
-        async ({documentId, searchText, removeAll, occurrence}) => {
+        async ({documentId, searchText, removeAll, occurrence, tabId}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);
             if (!oauth2Client) return response;
 
@@ -169,7 +123,7 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
             }
 
             try {
-                const result = await removeDocHyperlinks(documentId, oauth2Client, searchText, removeAll, occurrence);
+                const result = await removeDocHyperlinks(documentId, oauth2Client, searchText, occurrence, tabId);
 
                 const linksList = result.links.map((link, index) =>
                     `${index + 1}. "${link.text}" (position ${link.startIndex}-${link.endIndex})`

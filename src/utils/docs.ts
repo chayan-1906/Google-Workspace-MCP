@@ -28,10 +28,11 @@ const getDocTab = async (docs: docs_v1.Docs, documentId: string, tabId?: string)
     return tab;
 }
 
-// all paragraphs in order, also the ones inside tables and the table of contents
-const getParagraphElements = (content: any[]): any[] => content.flatMap((element: any) => {
+// all paragraphs in order, also the ones inside tables and the table of contents.
+// Google does not allow deleting the line break of the last paragraph of a tab or table cell, or of a paragraph right before a table
+const getParagraphElements = (content: any[]): any[] => content.flatMap((element: any, index: number) => {
     if (element.paragraph) {
-        return [element];
+        return [{...element, canDeleteLineBreak: !!content[index + 1]?.paragraph}];
     }
     if (element.table) {
         return (element.table.tableRows ?? []).flatMap((row: any) => (row.tableCells ?? []).flatMap((cell: any) => getParagraphElements(cell.content ?? [])));

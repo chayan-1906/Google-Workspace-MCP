@@ -19,7 +19,7 @@ const setListStyle = async (documentId: string, startIndex: number, endIndex: nu
                 range: {
                     startIndex,
                     endIndex,
-                    segmentId: tabId,
+                    tabId,
                 },
             },
         });
@@ -29,7 +29,7 @@ const setListStyle = async (documentId: string, startIndex: number, endIndex: nu
                 range: {
                     startIndex,
                     endIndex,
-                    segmentId: tabId,
+                    tabId,
                 },
                 bulletPreset: listType,
             },

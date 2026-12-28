@@ -8,7 +8,7 @@ import {tools} from "../../utils/constants";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
 
-const deleteTextRange = async (documentId: string, ranges: { startIndex: number; endIndex: number }[], auth: Auth.OAuth2Client) => {
+const deleteTextRange = async (documentId: string, ranges: { startIndex: number; endIndex: number; }[], tabId: string | undefined, auth: Auth.OAuth2Client) => {
     const docs = GoogleApiClientFactory.createDocsClient(auth);
 
     // Sort ranges in reverse order by startIndex to maintain index validity
@@ -19,6 +19,7 @@ const deleteTextRange = async (documentId: string, ranges: { startIndex: number;
             range: {
                 startIndex,
                 endIndex,
+                tabId,
             },
         },
     }));
@@ -47,15 +48,16 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
                     )
                     .min(1)
                     .describe('One or more index ranges where content should be deleted'),
+                tabId: z.string().optional().describe('The ID of the tab, from get-doc-content. Leave it out to use the first tab'),
             },
             annotations: {destructiveHint: true},
         },
-        async ({documentId, ranges}) => {
+        async ({documentId, ranges, tabId}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);
             if (!oauth2Client) return response;
 
             try {
-                await deleteTextRange(documentId, ranges, oauth2Client);
+                await deleteTextRange(documentId, ranges, tabId, oauth2Client);
 
                 return {
                     content: [

@@ -4,6 +4,7 @@ import {OAuth2Client} from 'googleapis-common';
 import {McpServer} from "@modelcontextprotocol/sdk/server/mcp.js";
 import {sendError} from "mcp-utils/utils";
 import {transport} from "../../server";
+import {getDocTab} from "../../utils/docs";
 import {tools} from "../../utils/constants";
 import {IFormattingInfo} from "../../types/docs";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
@@ -86,6 +87,10 @@ const extractFormattingFromContent = (content: any[], startIndex: number = 0): I
     };
 }
 
+// Google leaves out a number when it is 0
+const formatColor = (rgb: any): string => `RGB(${rgb.red ?? 0}, ${rgb.green ?? 0}, ${rgb.blue ?? 0})`;
+const formatSize = (size: any): string => `${size.magnitude ?? 0}${size.unit}`;
+
 const formatFormattingReport = (formattingInfo: IFormattingInfo,documentId: string): string => {
     let report = `# Formatting Report for Document: ${documentId}\n\n`;
 
@@ -110,11 +115,11 @@ const formatFormattingReport = (formattingInfo: IFormattingInfo,documentId: stri
             if (style.style.weightedFontFamily) styleProps.push(`Font: ${style.style.weightedFontFamily.fontFamily}`);
             if (style.style.foregroundColor) {
                 const rgb = style.style.foregroundColor.color?.rgbColor;
-                if (rgb) styleProps.push(`Color: RGB(${rgb.red}, ${rgb.green}, ${rgb.blue})`);
+                if (rgb) styleProps.push(`Color: ${formatColor(rgb)}`);
             }
             if (style.style.backgroundColor) {
                 const rgb = style.style.backgroundColor.color?.rgbColor;
-                if (rgb) styleProps.push(`Background: RGB(${rgb.red}, ${rgb.green}, ${rgb.blue})`);
+                if (rgb) styleProps.push(`Background: ${formatColor(rgb)}`);
             }
             if (style.style.link) styleProps.push(`Link: ${style.style.link.url}`);
 
@@ -135,11 +140,11 @@ const formatFormattingReport = (formattingInfo: IFormattingInfo,documentId: stri
             if (style.style.alignment) paraProps.push(`Alignment: ${style.style.alignment}`);
             if (style.style.lineSpacing) paraProps.push(`Line Spacing: ${style.style.lineSpacing}%`);
             if (style.style.direction) paraProps.push(`Direction: ${style.style.direction}`);
-            if (style.style.spaceAbove) paraProps.push(`Space Above: ${style.style.spaceAbove.magnitude}${style.style.spaceAbove.unit}`);
-            if (style.style.spaceBelow) paraProps.push(`Space Below: ${style.style.spaceBelow.magnitude}${style.style.spaceBelow.unit}`);
-            if (style.style.indentStart) paraProps.push(`Indent Start: ${style.style.indentStart.magnitude}${style.style.indentStart.unit}`);
-            if (style.style.indentEnd) paraProps.push(`Indent End: ${style.style.indentEnd.magnitude}${style.style.indentEnd.unit}`);
-            if (style.style.indentFirstLine) paraProps.push(`First Line Indent: ${style.style.indentFirstLine.magnitude}${style.style.indentFirstLine.unit}`);
+            if (style.style.spaceAbove) paraProps.push(`Space Above: ${formatSize(style.style.spaceAbove)}`);
+            if (style.style.spaceBelow) paraProps.push(`Space Below: ${formatSize(style.style.spaceBelow)}`);
+            if (style.style.indentStart) paraProps.push(`Indent Start: ${formatSize(style.style.indentStart)}`);
+            if (style.style.indentEnd) paraProps.push(`Indent End: ${formatSize(style.style.indentEnd)}`);
+            if (style.style.indentFirstLine) paraProps.push(`First Line Indent: ${formatSize(style.style.indentFirstLine)}`);
             if (style.style.namedStyleType) paraProps.push(`Named Style: ${style.style.namedStyleType}`);
 
             report += `**Properties:** ${paraProps.join(', ') || 'Default'}\n`;
@@ -169,17 +174,12 @@ const formatFormattingReport = (formattingInfo: IFormattingInfo,documentId: stri
     return report;
 }
 
-const getAllCustomFormattingDoc = async (documentId: string, auth: Auth.OAuth2Client) => {
+const getAllCustomFormattingDoc = async (documentId: string, tabId: string | undefined, auth: Auth.OAuth2Client) => {
     const docs = GoogleApiClientFactory.createDocsClient(auth);
 
-    const res = await docs.documents.get({documentId});
-    const content = res.data.body?.content || [];
-    const namedStyles = res.data.namedStyles;
+    const {content} = await getDocTab(docs, documentId, tabId);
 
-    const formattingInfo = extractFormattingFromContent(content);
-    formattingInfo.namedStyles = namedStyles;
-
-    return formatFormattingReport(formattingInfo, documentId);
+    return formatFormattingReport(extractFormattingFromContent(content), documentId);
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
@@ -189,15 +189,16 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
             description: 'Retrieves all custom formatting information from a Google Docs document, including text styles, paragraph styles, lists, and formatting details',
             inputSchema: {
                 documentId: z.string().describe('The ID of the Google Doc to analyze for formatting'),
+                tabId: z.string().optional().describe('The ID of the tab, from get-doc-content. Leave it out to use the first tab'),
             },
             annotations: {readOnlyHint: true},
         },
-        async ({documentId}) => {
+        async ({documentId, tabId}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);
             if (!oauth2Client) return response;
 
             try {
-                const report = await getAllCustomFormattingDoc(documentId, oauth2Client);
+                const report = await getAllCustomFormattingDoc(documentId, tabId, oauth2Client);
 
                 return {
                     content: [

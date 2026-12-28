@@ -8,7 +8,7 @@ import {tools} from "../../utils/constants";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
 
-const insertTextAtPosition = async (documentId: string, insertIndex: number, textToInsert: string, auth: Auth.OAuth2Client) => {
+const insertTextAtPosition = async (documentId: string, insertIndex: number, textToInsert: string, tabId: string | undefined, auth: Auth.OAuth2Client) => {
     const docs = GoogleApiClientFactory.createDocsClient(auth);
 
     await docs.documents.batchUpdate({
@@ -17,8 +17,8 @@ const insertTextAtPosition = async (documentId: string, insertIndex: number, tex
             requests: [
                 {
                     insertText: {
-                        location: {index: insertIndex},
-                        text: ` ${textToInsert}`,
+                        location: {index: insertIndex, tabId},
+                        text: textToInsert,
                     },
                 },
             ],
@@ -30,20 +30,21 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
     server.registerTool(
         tools.insertTextAtPosition,
         {
-            description: 'Inserts text at a specific character position in a Google Docs document',
+            description: 'Inserts text at a specific character position in a Google Docs document. The text is inserted exactly as given, without extra spaces',
             inputSchema: {
                 documentId: z.string().describe('The ID for the Google Docs document to modify'),
-                insertIndex: z.number().describe('The zero-based character index position where text will be inserted'),
+                insertIndex: z.number().min(1).describe('The index where the text will be inserted. The first position in a tab is 1'),
                 textToInsert: z.string().describe('The text content to insert at the specified position'),
+                tabId: z.string().optional().describe('The ID of the tab, from get-doc-content. Leave it out to use the first tab'),
             },
             annotations: {destructiveHint: false},
         },
-        async ({documentId, insertIndex, textToInsert}) => {
+        async ({documentId, insertIndex, textToInsert, tabId}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);
             if (!oauth2Client) return response;
 
             try {
-                await insertTextAtPosition(documentId, insertIndex, textToInsert, oauth2Client);
+                await insertTextAtPosition(documentId, insertIndex, textToInsert, tabId, oauth2Client);
 
                 return {
                     content: [
