@@ -68,4 +68,61 @@ const formatRange = (range: sheets_v4.Schema$GridRange, title: string): string =
     return startColumn || startRow ? `${title}!${startColumn}${startRow}:${endColumn}${endRow}` : `${title} (whole tab)`;
 }
 
-export {getColumnLetter, getSheetTabs, parseRange, formatRange};
+// Google writes the places in a batchUpdate request in three ways: a block of cells, whole rows or columns, or one cell
+const RANGE_KEYS = ['range', 'ranges', 'source', 'sources', 'unprotectedRanges'];
+const DIMENSION_KEYS = ['range', 'source', 'dimensions'];
+const CELL_KEYS = ['start', 'coordinate', 'anchorCell', 'destination'];
+const DIMENSION_REQUESTS = ['insertDimension', 'deleteDimension', 'moveDimension', 'updateDimensionProperties', 'autoResizeDimensions', 'addDimensionGroup', 'deleteDimensionGroup', 'updateDimensionGroup'];
+
+const parseDimensionRange = (range: string, tabs: ISheetTab[]): sheets_v4.Schema$DimensionRange => {
+    const {sheetId, startRowIndex, endRowIndex, startColumnIndex, endColumnIndex} = parseRange(range, tabs);
+    if ((startRowIndex === undefined) === (startColumnIndex === undefined)) {
+        throw new Error(`"${range}" must be whole rows like Sheet1!4:10, or whole columns like Sheet1!B:D`);
+    }
+
+    return startRowIndex !== undefined
+        ? {sheetId, dimension: 'ROWS', startIndex: startRowIndex, endIndex: endRowIndex}
+        : {sheetId, dimension: 'COLUMNS', startIndex: startColumnIndex, endIndex: endColumnIndex};
+}
+
+const parseCell = (cell: string, tabs: ISheetTab[]): sheets_v4.Schema$GridCoordinate => {
+    const {sheetId, startRowIndex, startColumnIndex} = parseRange(cell, tabs);
+    if (startRowIndex === undefined || startColumnIndex === undefined) {
+        throw new Error(`"${cell}" must be one cell, like Sheet1!B4`);
+    }
+
+    return {sheetId, rowIndex: startRowIndex, columnIndex: startColumnIndex};
+}
+
+const parseTabName = (name: string, tabs: ISheetTab[]): number => {
+    const tab: ISheetTab | undefined = tabs.find((sheetTab: ISheetTab) => sheetTab.title === name);
+    if (!tab) {
+        throw new Error(`No sheet tab found with the name "${name}". Tabs in this spreadsheet: ${tabs.map((sheetTab: ISheetTab) => sheetTab.title).join(', ')}`);
+    }
+
+    return tab.sheetId;
+}
+
+// changes the ranges and tab names that are written as text in a batchUpdate request into the numbers Google needs.
+// everything else, also a range that already has numbers, stays as it is
+const parseRequest = (request: Record<string, any>, tabs: ISheetTab[]): sheets_v4.Schema$Request => {
+    const hasDimensions: boolean = DIMENSION_REQUESTS.includes(Object.keys(request)[0]);
+
+    const parseValue = (key: string, value: any): any => {
+        if (Array.isArray(value)) return value.map((item: any) => parseValue(key, item));
+        if (value && typeof value === 'object') {
+            return Object.fromEntries(Object.entries(value).map(([childKey, child]) => [childKey, parseValue(childKey, child)]));
+        }
+        if (typeof value !== 'string') return value;
+        if (key === 'sheetId' || key === 'sourceSheetId') return parseTabName(value, tabs);
+        if (hasDimensions) return DIMENSION_KEYS.includes(key) ? parseDimensionRange(value, tabs) : value;
+        if (RANGE_KEYS.includes(key)) return parseRange(value, tabs);
+        // only cutPaste has one cell as its destination, the other requests have a block of cells
+        if (key === 'destination' && !request.cutPaste) return parseRange(value, tabs);
+        return CELL_KEYS.includes(key) ? parseCell(value, tabs) : value;
+    };
+
+    return parseValue('', request);
+}
+
+export {getColumnLetter, getSheetTabs, parseRange, formatRange, parseRequest};

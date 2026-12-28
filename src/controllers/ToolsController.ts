@@ -71,6 +71,7 @@ import {registerTool as getProtectedRanges} from '../tools/sheets/get-protected-
 import {registerTool as updateProtectedRanges} from '../tools/sheets/update-protected-ranges';
 import {registerTool as removeProtectedRanges} from '../tools/sheets/remove-protected-ranges';
 import {registerTool as insertLinkSheet} from '../tools/sheets/insert-link-sheet';
+import {registerTool as batchUpdateSheet} from '../tools/sheets/batch-update-sheet';
 
 import {registerTool as appendDocText} from '../tools/docs/append-doc-text';
 import {registerTool as getDocContent} from '../tools/docs/get-doc-content';
@@ -166,6 +167,7 @@ async function setupMcpTools(server: McpServer) {
     updateProtectedRanges(server, getOAuthClientForUser);
     removeProtectedRanges(server, getOAuthClientForUser);
     insertLinkSheet(server, getOAuthClientForUser);
+    batchUpdateSheet(server, getOAuthClientForUser);
 
     appendDocText(server, getOAuthClientForUser);
     getDocContent(server, getOAuthClientForUser);

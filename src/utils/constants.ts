@@ -71,6 +71,7 @@ const tools = {
     updateProtectedRanges: 'update-protected-ranges',
     removeProtectedRanges: 'remove-protected-ranges',
     insertLinkSheetTab: 'insert-link-sheet-tab',
+    batchUpdateSheet: 'batch-update-sheet',
 
     /** google docs */
     getDocContent: 'get-doc-content',
