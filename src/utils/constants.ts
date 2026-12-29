@@ -128,6 +128,8 @@ const tools = {
     addSlideObjects: 'add-slide-objects',
     updateSlideObject: 'update-slide-object',
     deleteSlideObjects: 'delete-slide-objects',
+    setSlideAnimations: 'set-slide-animations',
+    getSlideAnimations: 'get-slide-animations',
 }
 
 const constants = {

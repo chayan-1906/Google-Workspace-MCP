@@ -61,6 +61,27 @@ export interface IFoundSlideObject {
     groupId?: string;
 }
 
+export type SlideDirection = 'left' | 'right' | 'top' | 'bottom';
+
+export type SlideTransition = 'none' | 'fade' | 'dissolve' | 'slide-from-right' | 'slide-from-left';
+
+// set-slide-animations:: one animation of an object. the duration is in seconds
+export interface ISlideAnimation {
+    objectId: string;
+    effect: 'appear' | 'fade-in' | 'fly-in' | 'zoom-in' | 'disappear' | 'fade-out' | 'fly-out' | 'zoom-out' | 'spin';
+    start: 'on-click' | 'with-previous' | 'after-previous';
+    duration: number;
+    direction?: SlideDirection;
+    lineByLine: boolean;
+}
+
+// an animation with the number of its object in the PowerPoint file. paragraphs has the lines that come one by one
+export interface ISlideAnimationTarget {
+    animation: ISlideAnimation;
+    shapeId: string;
+    paragraphs?: number[];
+}
+
 // set-slide-text, style-slide-text:: a text box or shape, one cell of a table, or the speaker notes of a slide
 export interface ISlideTextTarget {
     objectId?: string;
