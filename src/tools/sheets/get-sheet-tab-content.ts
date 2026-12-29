@@ -9,23 +9,30 @@ import {getColumnLetter} from "../../utils/sheets";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
 
-const getSheetTabContent = async (spreadsheetId: string, auth: Auth.OAuth2Client, ranges?: string[]) => {
+const getSheetTabContent = async (spreadsheetId: string, showFormulas: boolean, auth: Auth.OAuth2Client, ranges?: string[]) => {
     const sheets = GoogleApiClientFactory.createSheetsClient(auth);
+    const cellFields: string = showFormulas ? 'values(formattedValue,userEnteredValue.formulaValue)' : 'values.formattedValue';
 
     const response = await sheets.spreadsheets.get({
         spreadsheetId,
         includeGridData: false,
         ranges,
-        fields: 'sheets(properties(title,sheetId),data(startRow,startColumn,rowData.values.formattedValue))',
+        fields: `sheets(properties(title,sheetId),data(startRow,startColumn,rowData.${cellFields}))`,
     });
 
     return response.data.sheets || [];
 }
 
+// a cell with a formula looks like 151 (=B2+C2). the formula is only there when showFormulas is on
+const formatCell = (cell: sheets_v4.Schema$CellData): string => {
+    const formula: string | null | undefined = cell.userEnteredValue?.formulaValue;
+    return [cell.formattedValue, formula && `(${formula})`].filter(Boolean).join(' ');
+}
+
 // one block for each range, with the row numbers of the sheet. Google leaves out startRow and startColumn when they are 0
 const formatBlock = (block: sheets_v4.Schema$GridData): string => {
     const lines: string[] = (block.rowData ?? []).map((row: sheets_v4.Schema$RowData, i: number) => {
-        const cells: string = (row.values || []).map((cell: sheets_v4.Schema$CellData) => cell.formattedValue || '').join(' | ');
+        const cells: string = (row.values || []).map(formatCell).join(' | ');
         return `${(block.startRow ?? 0) + i + 1}. ${cells}`;
     });
     if (lines.length > 0 && block.startColumn) {
@@ -42,15 +49,16 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
             inputSchema: {
                 spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
                 ranges: z.array(z.string()).optional().describe('Optional list of A1-style ranges like ["Sheet1!A1:B2", "Sheet2!A5:C9"]'),
+                showFormulas: z.boolean().optional().default(false).describe('Also show the formula behind each result, like 151 (=B2+C2)'),
             },
             annotations: {readOnlyHint: true},
         },
-        async ({spreadsheetId, ranges}) => {
+        async ({spreadsheetId, ranges, showFormulas}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);
             if (!oauth2Client) return response;
 
             try {
-                const sheets = await getSheetTabContent(spreadsheetId, oauth2Client, ranges);
+                const sheets = await getSheetTabContent(spreadsheetId, showFormulas, oauth2Client, ranges);
 
                 if (sheets.length === 0) {
                     return {
