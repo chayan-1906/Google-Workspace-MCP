@@ -1,5 +1,11 @@
 import type {docs_v1} from "googleapis";
-import {IDocTab, ITextMatch} from "../types/docs";
+import {IDocSegment, IDocTab, ITextMatch} from "../types/docs";
+
+const getSegments = (segments: Record<string, { content?: any[] }> | null | undefined, defaultId: string | null | undefined): IDocSegment[] => Object.entries(segments ?? {}).map(([segmentId, segment]) => ({
+    segmentId,
+    isDefault: segmentId === defaultId,
+    content: segment.content ?? [],
+}));
 
 // tabs can have other tabs inside them, so this puts all of them in one list, in the order the Doc shows them
 const flattenTabs = (tabs: docs_v1.Schema$Tab[]): IDocTab[] => tabs.flatMap((tab: docs_v1.Schema$Tab) => [
@@ -8,6 +14,8 @@ const flattenTabs = (tabs: docs_v1.Schema$Tab[]): IDocTab[] => tabs.flatMap((tab
         title: tab.tabProperties?.title ?? '',
         nestingLevel: tab.tabProperties?.nestingLevel ?? 0,
         content: tab.documentTab?.body?.content ?? [],
+        headers: getSegments(tab.documentTab?.headers, tab.documentTab?.documentStyle?.defaultHeaderId),
+        footers: getSegments(tab.documentTab?.footers, tab.documentTab?.documentStyle?.defaultFooterId),
     },
     ...flattenTabs(tab.childTabs ?? []),
 ]);
@@ -65,7 +73,8 @@ const getVisibleText = (content: any[]): string => content.map((element: any) =>
             ?? part.person?.personProperties?.email
             ?? part.richLink?.richLinkProperties?.title
             ?? part.richLink?.richLinkProperties?.uri
-            ?? '')
+            // Google writes automatic page numbers as PAGE_NUMBER or PAGE_COUNT
+            ?? (part.autoText ? `[${part.autoText.type}]` : ''))
         .join('');
 }).join('');
 

@@ -4,6 +4,15 @@ export interface IDocTab {
     title: string;
     nestingLevel: number;
     content: any[];
+    headers: IDocSegment[];
+    footers: IDocSegment[];
+}
+
+// a header or footer. a tab can have more than one, but only the default one is on every page
+export interface IDocSegment {
+    segmentId: string;
+    isDefault: boolean;
+    content: any[];
 }
 
 // find-text-indices

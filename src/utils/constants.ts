@@ -101,6 +101,8 @@ const tools = {
     updateTable: 'update-table',
     deleteTable: 'delete-table',
     insertImage: 'insert-image',
+    insertPageBreak: 'insert-page-break',
+    setDocHeaderFooter: 'set-doc-header-footer',
     // addCommentDoc: 'add-comment-doc',
     // deleteCommentDoc: 'delete-comment-doc',
     // listCommentsDoc: 'list-comments-doc',
