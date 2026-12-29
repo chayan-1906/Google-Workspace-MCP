@@ -7,9 +7,11 @@ import {transport} from "../../server";
 import {tools} from "../../utils/constants";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
+import {END_DATE_DESCRIPTION, getExpirationTime} from "../../utils/drive";
 
-const shareSpreadsheet = async (spreadsheetId: string, emailAddresses: string[], role: 'reader' | 'commenter' | 'writer', auth: Auth.OAuth2Client,) => {
+const shareSpreadsheet = async (spreadsheetId: string, emailAddresses: string[], role: 'reader' | 'commenter' | 'writer', endDate: string | undefined, auth: Auth.OAuth2Client) => {
     const drive = GoogleApiClientFactory.createDriveClient(auth);
+    const expirationTime: string | undefined = getExpirationTime(endDate);
 
     const sharedWith: string[] = [];
     const failed: string[] = [];
@@ -22,6 +24,7 @@ const shareSpreadsheet = async (spreadsheetId: string, emailAddresses: string[],
                     type: 'user',
                     role,
                     emailAddress: email,
+                    expirationTime,
                 },
                 fields: 'id',
             });
@@ -52,21 +55,22 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
                 role: z
                     .enum(['reader', 'commenter', 'writer'])
                     .describe('Permission level: reader (view only), commenter (view and comment) or writer (edit access)'),
+                endDate: z.string().optional().describe(END_DATE_DESCRIPTION),
             },
             annotations: {destructiveHint: true},
         },
-        async ({spreadsheetId, emailAddresses, role}) => {
+        async ({spreadsheetId, emailAddresses, role, endDate}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);
             if (!oauth2Client) return response;
 
             try {
-                const {sharedWith, failed} = await shareSpreadsheet(spreadsheetId, emailAddresses, role, oauth2Client);
+                const {sharedWith, failed} = await shareSpreadsheet(spreadsheetId, emailAddresses, role, endDate, oauth2Client);
                 const status: string = failed.length ? 'shared, but not with everyone ⚠️' : 'shared successfully! ✅';
                 return {
                     content: [
                         {
                             type: 'text',
-                            text: `Spreadsheet *${spreadsheetId}* ${status}\n\nShared with: ${sharedWith.join(', ')}${failed.length ? `\nFailed for: ${failed.join(', ')}` : ''}`,
+                            text: `Spreadsheet *${spreadsheetId}* ${status}\n\nShared with: ${sharedWith.join(', ')}${endDate ? `\nAccess ends after: ${endDate}` : ''}${failed.length ? `\nFailed for: ${failed.join(', ')}` : ''}`,
                         },
                     ],
                 };

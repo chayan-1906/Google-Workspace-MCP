@@ -18,20 +18,43 @@ const MAX_OFFICE_FILE_BYTES = 50 * 1024 * 1024; // 50 MB
 const MAX_IMAGE_BYTES = 700 * 1024;
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 
-const readDriveFile = async (fileId: string, auth: Auth.OAuth2Client): Promise<IDriveFileContent> => {
+// the Docs and Sheets APIs only read the current version, but Drive can give an old one as another file type
+const OLD_VERSION_TYPES: Record<string, string> = {
+    'application/vnd.google-apps.document': 'text/markdown',
+    'application/vnd.google-apps.spreadsheet': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+};
+
+const readOldGoogleVersion = async (url: string, exportType: string, auth: Auth.OAuth2Client): Promise<string> => {
+    const {data} = await auth.request<ArrayBuffer>({url, responseType: 'arraybuffer'});
+    const bytes: Buffer = Buffer.from(data);
+    const officeType = OFFICE_FILE_TYPES[exportType];
+    if (officeType) return getOfficeText(bytes, officeType);
+
+    // Google puts whole images as text at the end of the Markdown, which would only take up context
+    return (decodeText(bytes) ?? '').replace(/^\[image\d+]: <data:[^>]*>\s*$/gm, '').trim();
+}
+
+const readDriveFile = async (fileId: string, versionId: string | undefined, auth: Auth.OAuth2Client): Promise<IDriveFileContent> => {
     const drive = GoogleApiClientFactory.createDriveClient(auth);
 
     const {data: file} = await drive.files.get({fileId, fields: 'name, mimeType, size, thumbnailLink'});
+    const {data: version} = versionId ? await drive.revisions.get({fileId, revisionId: versionId, fields: 'mimeType, size, exportLinks'}) : {data: undefined};
     const name: string = file.name!;
-    const mimeType: string = file.mimeType!;
-    const size: number = Number(file.size ?? 0);
+    const mimeType: string = version?.mimeType ?? file.mimeType!;
+    const size: number = Number((version ?? file).size ?? 0);
+
+    const exportType: string | undefined = OLD_VERSION_TYPES[mimeType];
+    const exportLink: string | undefined = version?.exportLinks?.[exportType];
+    if (exportLink) return {name, mimeType, text: await readOldGoogleVersion(exportLink, exportType, auth)};
 
     if (mimeType === 'application/vnd.google-apps.document') throw new Error(`"${name}" is a Google Doc, use ${tools.getDocContent} instead`);
     if (mimeType === 'application/vnd.google-apps.spreadsheet') throw new Error(`"${name}" is a Google Sheet, use ${tools.getSheetTabContent} instead`);
     if (mimeType.startsWith('application/vnd.google-apps.')) throw new Error(`"${name}" has no content that can be read (${mimeType})`);
 
     const download = async (): Promise<Buffer> => {
-        const {data} = await drive.files.get({fileId, alt: 'media'}, {responseType: 'arraybuffer'});
+        const {data} = versionId
+            ? await drive.revisions.get({fileId, revisionId: versionId, alt: 'media'}, {responseType: 'arraybuffer'})
+            : await drive.files.get({fileId, alt: 'media'}, {responseType: 'arraybuffer'});
         return Buffer.from(data);
     };
 
@@ -40,6 +63,8 @@ const readDriveFile = async (fileId: string, auth: Auth.OAuth2Client): Promise<I
         if (IMAGE_TYPES.includes(mimeType) && size <= MAX_IMAGE_BYTES) {
             return {name, mimeType, image: {data: (await download()).toString('base64'), mimeType, isSmallerCopy: false}};
         }
+        // the smaller copy is always of the current version
+        if (versionId) throw new Error(`This old version of "${name}" can't be shown (${mimeType}, ${size} bytes), only PNG, JPEG, GIF and WebP images up to ${MAX_IMAGE_BYTES} bytes`);
         if (!file.thumbnailLink) throw new Error(`"${name}" can't be shown (${mimeType}, ${size} bytes), and Google has no smaller copy of it. For a new file, try again in a minute`);
 
         const {data, headers} = await auth.request<ArrayBuffer>({
@@ -67,19 +92,20 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
     server.registerTool(
         tools.readDriveFile,
         {
-            description: `Reads a text file (TXT, JSON, CSV, Markdown, code, etc.), the text of a PDF, Word (.docx), Excel (.xlsx) or PowerPoint (.pptx) file, or an image from Google Drive. A long text comes in parts. For Google Docs use ${tools.getDocContent}, for Google Sheets use ${tools.getSheetTabContent}`,
+            description: `Reads a text file (TXT, JSON, CSV, Markdown, code, etc.), the text of a PDF, Word (.docx), Excel (.xlsx) or PowerPoint (.pptx) file, or an image from Google Drive. A long text comes in parts. For Google Docs use ${tools.getDocContent}, for Google Sheets use ${tools.getSheetTabContent}. With a versionId it reads an old version, also of a Google Doc or Sheet`,
             inputSchema: {
                 fileId: z.string().describe('The ID of the file to read'),
+                versionId: z.string().optional().describe(`The ID of an old version, from ${tools.listFileVersions}. Leave it out to read the current version`),
                 part: z.number().int().min(1).optional().default(1).describe('Which part of a long text to read, starting from 1. The answer tells how many parts there are'),
             },
             annotations: {readOnlyHint: true},
         },
-        async ({fileId, part}) => {
+        async ({fileId, versionId, part}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);
             if (!oauth2Client) return response;
 
             try {
-                const {name, mimeType, text, image} = await readDriveFile(fileId, oauth2Client);
+                const {name, mimeType, text, image} = await readDriveFile(fileId, versionId, oauth2Client);
 
                 if (image) {
                     return {

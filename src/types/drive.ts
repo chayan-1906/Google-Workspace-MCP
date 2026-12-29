@@ -31,6 +31,14 @@ export interface IDriveFileContent {
     image?: { data: string; mimeType: string; isSmallerCopy: boolean; };
 }
 
+// update-drive-file:: only the given fields change
+export interface IDriveFileUpdate {
+    name?: string;
+    starred?: boolean;
+    locked?: boolean;
+    lockReason?: string;
+}
+
 // copy-drive-folder:: everything inside a folder
 export interface IFolderTree {
     files: { id: string; name: string }[];

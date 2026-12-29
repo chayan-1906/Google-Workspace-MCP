@@ -56,4 +56,15 @@ const splitIntoParts = (text: string): string[] => {
     return [...parts, text.slice(start)];
 }
 
-export {escapeQueryText, listAllFiles, decodeText, splitIntoParts};
+const END_DATE_DESCRIPTION = 'Optional last day of the access, like 2027-01-31, at most one year from now. Google allows this only for some accounts, mostly work and school ones';
+
+// the access ends at the end of that day, in the time zone of this computer
+const getExpirationTime = (endDate: string | undefined): string | undefined => {
+    if (!endDate) return undefined;
+
+    const time: Date = new Date(`${endDate}T23:59:59`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(endDate) || Number.isNaN(time.getTime())) throw new Error(`"${endDate}" is not a valid date. Write it like 2027-01-31`);
+    return time.toISOString();
+}
+
+export {escapeQueryText, listAllFiles, decodeText, splitIntoParts, getExpirationTime, END_DATE_DESCRIPTION};

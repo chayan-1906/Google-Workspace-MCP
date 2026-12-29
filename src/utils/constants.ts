@@ -13,6 +13,9 @@ const tools = {
 
     createDriveFile: 'create-drive-file',
     readDriveFile: 'read-drive-file',
+    updateDriveFile: 'update-drive-file',
+    listFileVersions: 'list-file-versions',
+    listSharedDrives: 'list-shared-drives',
     getDriveFileMetadata: 'get-drive-file-metadata',
     getDriveFilePermissions: 'get-drive-file-permissions',
     updateDriveFilePermissions: 'update-drive-file-permissions',

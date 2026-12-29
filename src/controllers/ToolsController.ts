@@ -16,6 +16,9 @@ import {registerTool as getDriveSharedWithMe} from '../tools/drive/getDriveShare
 
 import {registerTool as createDriveFile} from '../tools/drive/create-drive-file';
 import {registerTool as readDriveFile} from '../tools/drive/read-drive-file';
+import {registerTool as updateDriveFile} from '../tools/drive/update-drive-file';
+import {registerTool as listFileVersions} from '../tools/drive/list-file-versions';
+import {registerTool as listSharedDrives} from '../tools/drive/list-shared-drives';
 import {registerTool as getDriveFileMetadata} from '../tools/drive/get-drive-file-metadata';
 import {registerTool as getDriveFilePermissions} from '../tools/drive/get-drive-file-permissions';
 import {registerTool as updateDriveFilePermissions} from '../tools/drive/update-drive-file-permissions';
@@ -116,6 +119,9 @@ async function setupMcpTools(server: McpServer) {
 
     createDriveFile(server, getOAuthClientForUser);
     readDriveFile(server, getOAuthClientForUser);
+    updateDriveFile(server, getOAuthClientForUser);
+    listFileVersions(server, getOAuthClientForUser);
+    listSharedDrives(server, getOAuthClientForUser);
     getDriveFileMetadata(server, getOAuthClientForUser);
     getDriveFilePermissions(server, getOAuthClientForUser);
     updateDriveFilePermissions(server, getOAuthClientForUser);

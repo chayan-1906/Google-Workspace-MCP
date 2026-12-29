@@ -13,7 +13,7 @@ const getDriveFilePermissions = async (fileId: string, auth: Auth.OAuth2Client) 
 
     const permissions = await drive.permissions.list({
         fileId: fileId,
-        fields: 'permissions(id, type, role, emailAddress, displayName, domain)',
+        fields: 'permissions(id, type, role, emailAddress, displayName, domain, expirationTime)',
     });
 
     return permissions.data.permissions || [];
@@ -47,10 +47,10 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
                     };
                 }
 
-                const permissionList = permissions.map((perm: { id?: string | null; type?: string | null; role?: string | null; emailAddress?: string | null; displayName?: string | null; domain?: string | null }) => {
+                const permissionList = permissions.map((perm: { id?: string | null; type?: string | null; role?: string | null; emailAddress?: string | null; displayName?: string | null; domain?: string | null; expirationTime?: string | null }) => {
                     const identifier = perm.emailAddress || perm.domain || perm.type;
                     const name = perm.displayName ? ` (${perm.displayName})` : '';
-                    return `🔑 **${perm.role}** - ${identifier}${name}\n🆔 \`${perm.id}\`\n`;
+                    return `🔑 **${perm.role}** - ${identifier}${name}${perm.expirationTime ? `, until ${perm.expirationTime}` : ''}\n🆔 \`${perm.id}\`\n`;
                 }).join('\n');
 
                 return {
