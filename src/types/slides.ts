@@ -142,3 +142,15 @@ export interface IDeckLayout {
     unused: any[];
     textBoxes?: { title: INewSlideTextBox; body?: INewSlideTextBox; secondBody?: INewSlideTextBox; };
 }
+
+// set-slides-theme:: colours like #FF0000 and names of fonts. only the given fields change
+export interface ISlidesTheme {
+    backgroundColor?: string;
+    textColor?: string;
+    secondTextColor?: string;
+    titleColor?: string;
+    accentColors?: string[];
+    linkColor?: string;
+    titleFont?: string;
+    bodyFont?: string;
+}

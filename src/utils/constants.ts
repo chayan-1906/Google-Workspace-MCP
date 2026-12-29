@@ -130,6 +130,7 @@ const tools = {
     deleteSlideObjects: 'delete-slide-objects',
     setSlideAnimations: 'set-slide-animations',
     getSlideAnimations: 'get-slide-animations',
+    setSlidesTheme: 'set-slides-theme',
     batchUpdateSlides: 'batch-update-slides',
 }
 

@@ -1,8 +1,9 @@
 import {z} from "zod";
-import {getColor, getTextStyleRequests} from "./slidesText";
 import type {slides_v1} from "googleapis";
+import {getPlainTextColor} from "./slidesTheme";
 import {getElementBox, getPoints} from "./slides";
-import {IFoundSlideObject, INewSlideObject, ISlideBox, ISlideObjectLook, SlideBoxChange} from "../types/slides";
+import {getColor, getTextStyleRequests} from "./slidesText";
+import {IFoundSlideObject, INewSlideObject, ISlideBox, ISlideObjectLook, ISlideText, SlideBoxChange} from "../types/slides";
 
 const fillOrNoneSchema = z.string().regex(/^(none|#[0-9a-f]{6})$/i, 'Write the colour like #FF0000, or none');
 
@@ -138,8 +139,17 @@ const getNewObjectRequests = (newObject: INewSlideObject, objectId: string, page
         transform: {scaleX: 1, scaleY: 1, translateX: x, translateY: y, unit: 'PT'},
     });
     const lookRequests: slides_v1.Schema$Request[] = getLookRequests(objectId, type, newObject);
+    const {fillColor} = newObject;
+    // Google makes the text of shapes and tables always black, which can't be read in a dark theme or on a dark fill
+    const getDefaultColorRequests = (place: Omit<ISlideText, 'text'>): slides_v1.Schema$Request[] => {
+        const hasFill: boolean = !!fillColor && !isNone(fillColor);
+        if (textStyle?.color || (type === 'text' && !hasFill)) return [];
+        const opaqueColor: slides_v1.Schema$OpaqueColor = hasFill ? getColor(getPlainTextColor(fillColor!)) : {themeColor: 'DARK1'};
+        return [{updateTextStyle: {...place, textRange: {type: 'ALL'}, style: {foregroundColor: {opaqueColor}}, fields: 'foregroundColor'}}];
+    };
     const textRequests: slides_v1.Schema$Request[] = text ? [
         {insertText: {objectId, text}},
+        ...getDefaultColorRequests({objectId}),
         ...(textStyle ? getTextStyleRequests({objectId}, {type: 'ALL'}, textStyle) : []),
     ] : [];
 
@@ -205,6 +215,7 @@ const getNewObjectRequests = (newObject: INewSlideObject, objectId: string, page
                     const place = {objectId, cellLocation: {rowIndex, columnIndex}};
                     return cellText ? [
                         {insertText: {...place, text: cellText}},
+                        ...getDefaultColorRequests(place),
                         ...(textStyle ? getTextStyleRequests(place, {type: 'ALL'}, textStyle) : []),
                     ] : [];
                 })),

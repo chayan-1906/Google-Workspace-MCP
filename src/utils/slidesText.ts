@@ -110,4 +110,4 @@ const getTextStyleRequests = (place: Omit<ISlideText, 'text'>, textRange: slides
     ];
 }
 
-export {slideTextTargetSchema, slideTextStyleSchema, getSlides, getSlideTexts, getTargetText, getPositionedSlideText, findInSlideText, getColor, getTextStyleRequests};
+export {colorSchema, slideTextTargetSchema, slideTextStyleSchema, getSlides, getSlideTexts, getTargetText, getPositionedSlideText, findInSlideText, getColor, getTextStyleRequests};
