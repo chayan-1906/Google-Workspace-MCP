@@ -1,255 +1,422 @@
-# 🚀 Google Workspace MCP Server
+<div align="center">
 
-**The Ultimate MCP Server for Google Workspace Automation** — Seamlessly integrate Google Drive, Sheets, and Docs with Claude AI and other AI agents through the Model Context Protocol (MCP).
+<img src="https://raw.githubusercontent.com/chayan-1906/Google-Workspace-MCP/master/google-workspace.png" alt="Google Workspace MCP Server for Google Drive, Docs, Sheets and Slides" width="160"/>
 
-[![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Google Workspace](https://img.shields.io/badge/Google_Workspace-4285F4?style=flat&logo=google&logoColor=white)](https://workspace.google.com/)
-[![MCP](https://img.shields.io/badge/MCP-Compatible-green)](https://modelcontextprotocol.io/)
-[![License](https://img.shields.io/badge/license-MIT-green.svg)](https://opensource.org/licenses/MIT)
+# Google Workspace MCP Server
 
----
+**Let Claude Desktop and Claude Code work in your Google Drive, Docs, Sheets and Slides. 115 tools, one app, no setup in Google Cloud.**
 
-![Google Workspace MCP](https://raw.githubusercontent.com/chayan-1906/Google-Workspace-MCP/master/google-workspace.png)
+[![Latest release](https://img.shields.io/github/v/release/chayan-1906/Google-Workspace-MCP?label=release)](https://github.com/chayan-1906/Google-Workspace-MCP/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/chayan-1906/Google-Workspace-MCP/total)](https://github.com/chayan-1906/Google-Workspace-MCP/releases)
+[![Stars](https://img.shields.io/github/stars/chayan-1906/Google-Workspace-MCP?style=flat)](https://github.com/chayan-1906/Google-Workspace-MCP/stargazers)
+[![MCP](https://img.shields.io/badge/MCP-server-green)](https://modelcontextprotocol.io/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-## 📖 Overview
+[**Download**](https://github.com/chayan-1906/Google-Workspace-MCP/releases/latest) · [Quick start](#quick-start) · [What you can ask](#what-you-can-ask) · [All 115 tools](#all-115-tools) · [FAQ](#faq) · [User guide](https://versed-blinker-33e.notion.site/Google-Workspace-MCP-User-Guide-20f0c027172280c8b84fd90fbe67596c)
 
-Google Workspace MCP Server is a TypeScript-based Model Context Protocol server that empowers AI agents like Claude with **76 powerful tools** to interact with Google Workspace services. Automate document creation, spreadsheet manipulation, file management, and more—all through natural language conversations with AI.
-
-### 🌟 Key Features
-
-- **76 Comprehensive Tools** across Google Drive, Sheets, and Docs
-- **Production-Ready** with OAuth 2.0 authentication
-- **Type-Safe** implementation using TypeScript and Zod validation
-- **Cross-Platform** executable support for easy deployment
-- **Real-Time Operations** with Google Workspace APIs
-- **Secure** credential management and session handling
+</div>
 
 ---
 
-## ⚙️ Quick Start
+Google Workspace MCP Server connects Claude Desktop, Claude Code and other AI apps to your Google account through the [Model Context Protocol](https://modelcontextprotocol.io/) (MCP). You ask in normal words, and the AI reads, writes and designs your real Google files.
 
-### 1. 📁 Clone the Repository
+> *"Make a 10-slide deck about our summer tour in our brand colours, with the numbers from my Budget sheet, and let the points come in one by one."*
+
+## Why this one?
+
+### 🎨 Your brand colours, on every slide
+
+Give the AI your hex codes and fonts, and the **whole presentation** changes: background, titles, text, links and shapes. New slides take the same look by themselves. If a text could not be read on the new background, it gets a colour that can.
+
+> *"Use my brand colours: background #09090B, titles #FF7B00, font Montserrat."*
+
+### 🎬 Google Slides: real animations
+
+Google's Slides API has no animations at all. This server can make them anyway: fade, fly, zoom and spin, on a click or by themselves, line by line, and with slide transitions. New slides use the layouts, fonts and logo that your presentation already has, also when it came from PowerPoint.
+
+### ✍️ Google Docs: suggestions instead of surprises
+
+The AI can write its changes as **suggestions**, so you accept or reject each one. It also works with tabs, tables, images, headers and footers, and saves a Doc as PDF, Word or EPUB.
+
+### 📊 Google Sheets: more than filling cells
+
+Read the formulas and not only the results, add charts, sort, filter and colour cells by a rule. Protect cells so that **each range has its own editors**, and copy a tab to another spreadsheet together with its protection.
+
+### 📁 Google Drive: reads what is really in there
+
+PDF, Word, Excel, PowerPoint, images, text and code, also in shared drives. Search, sort into folders, share with the right people, and look at old versions of a file.
+
+### 💬 Comments everywhere
+
+Read, write, answer and resolve comments: on certain words in a Doc, on one cell in a Sheet, or on one object of a slide.
+
+### 🔒 Nothing in between
+
+The app runs on your own computer and talks to Google directly. There is no server of ours, no account to create, and no tracking. Deleted files go to the trash of Google Drive, where you can restore them for 30 days.
+
+## Quick start
+
+You need a Google account, and [Claude Desktop](https://claude.ai/download) or [Claude Code](https://code.claude.com/docs). It works the same in both. No programming.
+
+### 1. Download the app
+
+| Your computer | File |
+|---|---|
+| Mac with an Apple chip (M1 or newer) | [**Download `google-workspace`**](https://github.com/chayan-1906/Google-Workspace-MCP/releases/latest/download/google-workspace) |
+| Windows (64-bit) | [**Download `google-workspace.exe`**](https://github.com/chayan-1906/Google-Workspace-MCP/releases/latest/download/google-workspace.exe) |
+
+Put it in a folder where it can stay, because Claude starts it from there.
+
+### 2. Start it once
+
+**Windows:** double-click the file. If Windows shows a blue warning, click **More info**, then **Run anyway**.
+
+**Mac:** open the Terminal and run these three lines, one after the other.
+
+```
+chmod +x <path to the app>
+xattr -c <path to the app>
+<path to the app>
+```
+
+> **What is `<path to the app>`?** It is the place where the file you downloaded is on your computer. You don't have to type it: drag the file into the Terminal window, and the path appears by itself.
+
+### 3. Log in with Google
+
+While the app is running, open **http://localhost:20251/auth** in your browser and allow the access.
+
+Google shows the page *"Google hasn't verified this app"*, because this is a free project by one person and not a company. Click **Advanced**, then the link to continue. If you don't want that, you can [use your own Google client](#build-it-yourself).
+
+### 4. Connect it to Claude
+
+**Claude Desktop:** the app has already added itself. Quit Claude completely and open it again.
+
+**Claude Code:** run this one command in the Terminal. It then works in all your projects.
+
+```
+claude mcp add --scope user google-workspace -- <path to the app>
+```
+
+Then try this in either of them:
+
+> *"Which Google account am I logged in with? Show me my newest files in Drive."*
+
+You log in only once, and both use the same login.
+
+<details>
+<summary><b>Use it with another MCP app</b></summary>
+
+<br>
+
+It works with apps that can start a local (stdio) MCP server. Most of them take settings like these:
+
+```json
+{
+  "mcpServers": {
+    "google-workspace": {
+      "command": "<path to the app>"
+    }
+  }
+}
+```
+
+I test it with Claude Desktop and Claude Code.
+
+</details>
+
+## What you can ask
+
+**Google Slides**
+
+- *"Make a presentation from this Google Doc, with speaker notes."*
+- *"Give this deck our brand colours and the font Inter."*
+- *"Let the points on slide 3 come in one by one."*
+- *"Add the chart from my Sales sheet to slide 5."*
+
+**Google Docs**
+
+- *"Check this contract for mistakes and write your changes as suggestions."*
+- *"Add a table with the three offers below the second heading."*
+- *"Answer the unresolved comments, and resolve the ones that are done."*
+
+**Google Sheets**
+
+- *"Add a total for each month and a chart below the table."*
+- *"Protect the formulas, so only I can change them."*
+- *"Copy the tab January into my new sheet."*
+
+**Google Drive**
+
+- *"Read the PDF of the rental contract and tell me when it ends."*
+- *"Find all files that Anna shared with me about the website."*
+- *"What changed in this Doc since the last version?"*
+
+### Tip: one template for all your presentations
+
+Build your theme once and use it again and again:
+
+1. *"Make a presentation called 'My Template' with these brand colours: …"*
+2. For each new deck: *"Copy 'My Template' and make a presentation about …"*
+3. Tell your AI app about it once, for example in `CLAUDE.md` or in the instructions of a Claude project: *"For presentations, always copy the Google Slides deck with the ID … and never change the original."*
+
+This also works with every theme from the Themes panel of Google Slides: choose it by hand in the template, and all copies have it.
+
+## All 115 tools
+
+Every tool tells the AI app whether it only reads or also changes something, so the app can ask you first.
+
+<details>
+<summary><b>Google Slides (17 tools)</b></summary>
+
+<br>
+
+| Tool | What it does |
+|---|---|
+| `create-presentation` | Makes a new presentation with slides, text and speaker notes |
+| `get-presentation-content` | Reads text, lists, links, tables, notes, images, videos and charts |
+| `get-slide-image` | Shows a slide as a picture, so the AI can check its own work |
+| `add-slides` | Adds slides in the theme of the presentation |
+| `duplicate-slide` | Copies a slide with everything on it |
+| `move-slides` | Changes the order of slides |
+| `delete-slides` | Deletes slides |
+| `set-slide-text` | Changes the text of a box, shape, table cell or the notes |
+| `style-slide-text` | Font, size, colours, bold, links and alignment, also for certain words |
+| `find-and-replace-slides` | Finds and replaces text |
+| `add-slide-objects` | Adds text boxes, shapes, images, tables, lines, YouTube videos and charts from a Google Sheet |
+| `update-slide-object` | Moves, resizes and recolours an object, or changes the background of a slide |
+| `delete-slide-objects` | Deletes objects from a slide |
+| `set-slides-theme` | Gives the whole presentation your brand colours and fonts |
+| `set-slide-animations` | Adds animations and slide transitions |
+| `get-slide-animations` | Lists the animations and transitions |
+| `batch-update-slides` | Makes many changes in one call: groups, table rows, alt text and more |
+
+</details>
+
+<details>
+<summary><b>Google Docs (30 tools)</b></summary>
+
+<br>
+
+| Tool | What it does |
+|---|---|
+| `create-doc` | Makes a new Doc, empty or with formatted content |
+| `get-doc-content` | Reads the text of all tabs |
+| `get-doc-metadata` | Shows title, dates and owners |
+| `doc-ids-by-name` | Finds Docs by name |
+| `rename-doc` | Renames a Doc |
+| `delete-doc` | Moves a Doc to the trash |
+| `add-doc-tab` | Adds a tab |
+| `rename-doc-tab` | Renames a tab |
+| `delete-doc-tab` | Deletes a tab |
+| `append-doc-text` | Adds text at the end |
+| `insert-text-at-position` | Adds text at a certain place |
+| `find-text-indices` | Finds where words are |
+| `find-and-replace-text-doc` | Finds and replaces text, everywhere or only one match |
+| `delete-text-range` | Deletes a part of the text |
+| `get-paragraph-ranges` | Finds where paragraphs start and end |
+| `apply-text-style` | Bold, italic, colours, fonts and more |
+| `apply-paragraph-style` | Alignment, spacing and indents |
+| `set-list-style` | Bullets and numbered lists |
+| `remove-all-formatting-doc` | Removes formatting |
+| `get-all-custom-formatting-doc` | Reads all formatting |
+| `insert-doc-hyperlink` | Adds links |
+| `remove-doc-hyperlinks` | Removes links |
+| `insert-table` | Adds a table, empty or with data |
+| `update-table` | Changes cells, rows and columns |
+| `delete-table` | Deletes a table |
+| `insert-image` | Adds an image |
+| `insert-page-break` | Starts a new page |
+| `set-doc-header-footer` | Sets the header or footer |
+| `resolve-doc-suggestions` | Accepts or rejects suggestions |
+| `export-doc` | Saves a Doc as PDF, Word, TXT, HTML, RTF, ODT or EPUB |
+
+</details>
+
+<details>
+<summary><b>Google Sheets (40 tools)</b></summary>
+
+<br>
+
+| Tool | What it does |
+|---|---|
+| `create-spreadsheet` | Makes a new spreadsheet |
+| `get-spreadsheet-info` | Lists tabs, sizes and charts |
+| `get-sheet-tab-content` | Reads cells, also with their formulas |
+| `get-sheet-ids-by-name` | Finds spreadsheets by name |
+| `rename-spreadsheet` | Renames a spreadsheet |
+| `delete-spreadsheet` | Moves a spreadsheet to the trash |
+| `share-spreadsheet` | Shares it with people |
+| `unshare-spreadsheet` | Stops sharing it with people |
+| `add-sheet-tab` | Adds a tab |
+| `rename-sheet-tab` | Renames a tab |
+| `duplicate-sheet-tab` | Copies a tab in the same spreadsheet |
+| `copy-sheet-tab` | Copies a tab to another spreadsheet, also with its protection |
+| `delete-sheet-tab` | Deletes a tab |
+| `append-sheet-tab-row` | Adds rows at the end |
+| `add-sheet-tab-content` | Adds rows to a range |
+| `update-sheet-tab-content` | Overwrites a range |
+| `update-ranges` | Changes several ranges |
+| `clear-ranges` | Empties ranges |
+| `delete-row` | Deletes rows |
+| `insert-column` | Adds a column |
+| `delete-column` | Deletes columns |
+| `functions` | Writes formulas such as SUM and AVERAGE |
+| `add-chart` | Adds a chart |
+| `sort-sheet` | Sorts rows |
+| `filter-sheet` | Filters rows |
+| `add-conditional-formatting` | Colours cells by a rule |
+| `clear-all-conditional-formatting` | Removes these rules |
+| `custom-cell-formatting` | Fonts, colours, number formats and more |
+| `clear-all-custom-cell-formatting-sheet` | Removes cell formatting |
+| `merge-cells` | Merges cells |
+| `unmerge-cells` | Splits merged cells |
+| `set-height-width` | Sets row heights and column widths |
+| `freeze-rows-columns` | Freezes rows and columns |
+| `unfreeze-rows-columns` | Unfreezes them |
+| `insert-link-sheet-tab` | Adds a link to a cell |
+| `protect-cells` | Protects ranges, each with its own editors |
+| `get-protected-ranges` | Lists protected ranges and who can edit them |
+| `update-protected-ranges` | Changes a protection |
+| `remove-protected-ranges` | Removes a protection |
+| `batch-update-sheet` | Makes many changes in one call: dropdown lists, hidden rows and more |
+
+</details>
+
+<details>
+<summary><b>Google Drive, comments and account (28 tools)</b></summary>
+
+<br>
+
+| Tool | What it does |
+|---|---|
+| `search-drive-files` | Searches your Drive |
+| `read-drive-file` | Reads PDF, Word, Excel, PowerPoint, images, text and code |
+| `create-drive-file` | Makes a text file |
+| `update-drive-file` | Renames, stars or locks a file |
+| `copy-drive-file` | Copies a file with a new name |
+| `duplicate-drive-file` | Copies a file in the same folder |
+| `move-drive-file` | Moves a file |
+| `delete-drive-file` | Moves a file to the trash |
+| `get-drive-file-metadata` | Shows details of a file |
+| `list-file-versions` | Lists old versions |
+| `create-drive-folder` | Makes a folder |
+| `copy-drive-folder` | Copies a folder with everything in it |
+| `move-drive-folder` | Moves a folder |
+| `delete-drive-folder` | Moves a folder to the trash |
+| `get-drive-folder-ids-by-name` | Finds folders by name |
+| `get-drive-folder-content-by-id` | Lists what is in a folder |
+| `list-shared-drives` | Lists shared drives |
+| `get-drive-shared-with-me` | Lists files that others shared with you |
+| `get-drive-file-permissions` | Shows who has access |
+| `update-drive-file-permissions` | Changes the access of a person |
+| `remove-drive-file-access` | Removes the access of a person |
+| `set-drive-link-permission` | Sets who can use the link |
+| `get-drive-storage-quota` | Shows used and free space |
+| `list-comments` | Lists comments with their place and replies |
+| `add-comment` | Comments on a file, words, a cell, a slide or an object |
+| `reply-to-comment` | Answers, resolves or reopens a comment |
+| `delete-comment` | Deletes a comment |
+| `my-google-account` | Shows which account is logged in |
+
+</details>
+
+## Privacy and security
+
+- **Your files go from Google to your computer, and from there to the AI app you use.** What a tool reads becomes part of your chat, so the privacy rules of that AI app apply.
+- **The login stays on your computer**, in the file `.google-workspace-mcp/auth.json` in your home folder. Treat it like a password: who has this file can use your Drive.
+- **The app asks for access to your whole Drive.** It needs that to open files that it did not create itself. It can't read your Gmail, Calendar or Contacts.
+- **To log out for good**, remove the app in [your Google account](https://myaccount.google.com/connections) and delete the folder `.google-workspace-mcp`.
+- **The code is public.** You can read it and build the app yourself.
+
+## FAQ
+
+### How do I connect Claude to Google Drive, Docs, Sheets and Slides?
+
+Download the app, start it once and log in with Google. Then restart Claude Desktop, or run one command for Claude Code. The [quick start](#quick-start) shows each step.
+
+### Is it free?
+
+Yes. It is open source under the MIT license.
+
+### Can Claude make animations in Google Slides?
+
+Yes, with this server. The tool saves the presentation again with the animations in it. The link stays the same. Comments also stay, but some may lose their place on the slide.
+
+### Can it use a theme from the Themes panel of Google Slides?
+
+Not directly, because Google's API has nothing for it. Choose the theme once by hand in a [template](#tip-one-template-for-all-your-presentations) and let the AI copy that.
+
+### Why does Google say that it hasn't verified this app?
+
+Google's check needs a website on an own domain, and for full Drive access possibly a security test every year. That is a lot for a free project by one person. For apps without this check, Google also allows only 100 users in total. If the login no longer works for new users one day, [use your own Google client](#build-it-yourself).
+
+### Does it work with Gmail or Google Calendar?
+
+No. It is made for Drive, Docs, Sheets and Slides.
+
+### Can I use several Google accounts?
+
+One at a time. To change it, open http://localhost:20251/auth and log in with the other account.
+
+### Does it run on Linux or on a Mac with an Intel chip?
+
+There is no ready app for them. You can try to [build it yourself](#build-it-yourself), but I have not tested that.
+
+## Build it yourself
+
+With your own Google client, you don't depend on mine, and the limit of 100 users doesn't matter to you. You need Node.js 26 and Git.
+
+**1. Make a Google client**
+
+1. Make a project in the [Google Cloud Console](https://console.cloud.google.com/).
+2. Turn on the APIs for Drive, Docs, Sheets and Slides.
+3. Set up the OAuth consent screen, and add the scope `https://www.googleapis.com/auth/drive`.
+4. Create an OAuth client of the type **Desktop app**.
+
+While your project is in the status *Testing*, Google ends each login after 7 days. Set it to *In production* to avoid that.
+
+**2. Get the code**
 
 ```bash
 git clone https://github.com/chayan-1906/Google-Workspace-MCP.git
 cd Google-Workspace-MCP
-```
-
-### 2. 📦 Install Dependencies
-
-```bash
 npm install
 ```
 
-### 3. 🔧 Configure OAuth Credentials
+**3. Put in your client**
 
-Follow the [User Guide](https://versed-blinker-33e.notion.site/Google-Workspace-MCP-User-Guide-20f0c027172280c8b84fd90fbe67596c) for detailed setup instructions.
+Write your client ID into `src/config/config.ts`:
 
-### 4. 🚀 Run the Server
-
-```bash
-npm run dev
+```ts
+export const CLIENT_ID = "your-client-id.apps.googleusercontent.com";
 ```
 
-Or build and package:
+Make the file `src/config/clientSecret.ts` with your secret. Git ignores this file:
 
-```bash
-npm run package
+```ts
+export const CLIENT_SECRET = "your-client-secret";
 ```
 
----
-
-## 🧰 Complete Tool Reference
-
-### 👤 Profile (1 tool)
-
-| Tool Name         | Description                                    |
-|-------------------|------------------------------------------------|
-| `myGoogleAccount` | Fetches the authenticated user's email address |
-
-### 📁 Google Drive - Folder Management (8 tools)
-
-| Tool Name                   | Description                                                       |
-|-----------------------------|-------------------------------------------------------------------|
-| `getDriveFolderIdsByName`   | Finds the Google Drive folder IDs by folder name                  |
-| `getDriveFolderContentById` | Finds the Google Drive folder contents by folder ID               |
-| `createDriveFolder`         | Creates a new folder in Google Drive                              |
-| `copyDriveFolder`           | Copies a folder in Google Drive to a new location with a new name |
-| `moveDriveFolder`           | Moves a folder to a different location in Google Drive            |
-| `deleteDriveFolder`         | Permanently deletes a folder from Google Drive                    |
-| `getDriveStorageQuota`      | Gets Google Drive storage quota and usage information             |
-| `getDriveSharedWithMe`      | Lists files shared with the authenticated user                    |
-
-### 📄 Google Drive - File Operations (10 tools)
-
-| Tool Name                    | Description                                                                         |
-|------------------------------|-------------------------------------------------------------------------------------|
-| `getDriveFileMetadata`       | Gets detailed metadata for a Google Drive file                                      |
-| `getDriveFilePermissions`    | Gets all permissions for a Google Drive file                                        |
-| `updateDriveFilePermissions` | Updates permissions for a specific user on a Google Drive file                      |
-| `copyDriveFile`              | Copies a file in Google Drive to a new location with a new name                     |
-| `moveDriveFile`              | Moves a file to a different folder in Google Drive                                  |
-| `deleteDriveFile`            | Permanently deletes a file from Google Drive                                        |
-| `searchDriveFiles`           | Searches for files in Google Drive using query parameters                           |
-| `removeDriveFileAccess`      | Removes access permissions for a specific user from a Google Drive file             |
-| `setDriveLinkPermission`     | Sets link sharing permissions for a Google Drive file (anyone with link can access) |
-| `duplicateDriveFile`         | Duplicates a file in the same folder with "Copy of" prefix                          |
-
-### 📊 Google Spreadsheets - Document Management (6 tools)
-
-| Tool Name            | Description                                                                    |
-|----------------------|--------------------------------------------------------------------------------|
-| `getSheetIdsByName`  | Finds the Google Spreadsheet IDs by spreadsheet name                           |
-| `createSpreadsheet`  | Creates a new Google Spreadsheet in the specified Drive folder                 |
-| `deleteSpreadsheet`  | Deletes a Google Spreadsheet from Drive permanently                            |
-| `renameSpreadsheet`  | Renames an existing Google Spreadsheet by the spreadsheet ID                   |
-| `shareSpreadsheet`   | Shares the Google Spreadsheet with one or more users                           |
-| `unshareSpreadsheet` | Unshares the spreadsheet from specific email addresses (ignores if not shared) |
-
-### 📝 Google Docs - Document Management (5 tools)
-
-| Tool Name         | Description                                                         |
-|-------------------|---------------------------------------------------------------------|
-| `getDocIdsByName` | Finds the Google Doc IDs by doc name                                |
-| `getDocMetadata`  | Fetches basic metadata for a Google Doc (title, timestamps, owners) |
-| `createDoc`       | Creates a new Google Doc in the specified Drive folder              |
-| `deleteDoc`       | Deletes a Google Docs document                                      |
-| `renameDoc`       | Renames a Google Docs document                                      |
-
-### 📈 Google Sheets - Data Manipulation (27 tools)
-
-| Tool Name                           | Description                                                                                       |
-|-------------------------------------|---------------------------------------------------------------------------------------------------|
-| `appendSheetTabRow`                 | Appends a new row in an existing spreadsheet                                                      |
-| `deleteRow`                         | Deletes one or more rows in a sheet tab                                                           |
-| `clearRanges`                       | Clears certain ranges from a Google Spreadsheet                                                   |
-| `updateRanges`                      | Updates specific ranges in a Google Spreadsheet                                                   |
-| `getSheetTabContent`                | Fetches values from a specific sheet range in given Google Spreadsheet                            |
-| `addSheetTab`                       | Creates a new sheet tab in Google Spreadsheet                                                     |
-| `renameSheetTab`                    | Renames a sheet tab in Google Spreadsheet                                                         |
-| `deleteSheetTab`                    | Deletes a sheet tab by its numeric sheet tab ID                                                   |
-| `addSheetTabContent`                | Adds new content (rows) to a specified range in a Google Spreadsheet                              |
-| `updateSheetTabContent`             | Overwrites content in a specific Google Spreadsheet range                                         |
-| `insertColumn`                      | Inserts a new column in a sheet at a specific position in Google Spreadsheet                      |
-| `deleteColumn`                      | Deletes one or more columns in a sheet tab from Google Spreadsheet                                |
-| `addChart`                          | Adds a chart to the specified sheet in Google Spreadsheet                                         |
-| `sortSheet`                         | Sorts a row range by one or more column indexes in Google Spreadsheet                             |
-| `filterSheet`                       | Applies filter view to a specified cell range in Google Spreadsheet                               |
-| `functions`                         | Applies spreadsheet function formulas (e.g., SUM, AVERAGE) to specific cell in Google Spreadsheet |
-| `addConditionalFormatting`          | Adds conditional formatting to a range in a Google Spreadsheet                                    |
-| `clearAllConditionalFormatting`     | Clears all conditional formatting rules in a sheet tab in Google Spreadsheet                      |
-| `freezeRowsColumns`                 | Freezes specified number of rows and columns in a sheet in Google Spreadsheet                     |
-| `unfreezeRowsColumns`               | Removes any frozen rows or columns from the Google Spreadsheet                                    |
-| `customCellFormatting`              | Applies custom formatting to a specified cell range in a Google Spreadsheet                       |
-| `clearAllCustomCellFormattingSheet` | Clears all custom cell formatting (like font, color, alignment) from the given Google Spreadsheet |
-| `duplicateSheetTab`                 | Duplicates a sheet and assigns a new name in given Google Spreadsheet                             |
-| `mergeCells`                        | Merges a specified cell range in a sheet using a selected merge type in Google Spreadsheet        |
-| `unmergeCells`                      | Unmerges cells in the given range on a Google Spreadsheet                                         |
-| `setHeightWidth`                    | Sets row height or column width in a Google Spreadsheet                                           |
-| `protectCells`                      | Adds a protected range to specific cells with a warning in a Google Spreadsheet                   |
-| `insertLinkSheet`                   | Inserts a hyperlink into a specific cell in Google Spreadsheet                                    |
-
-### 📋 Google Docs - Content & Formatting (18 tools)
-
-| Tool Name                   | Description                                                                                                                                     |
-|-----------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------|
-| `getDocContent`             | Retrieves the complete plain text content from a Google Docs document, including text from tables and other elements                            |
-| `appendDocText`             | Appends text content to the end of a Google Docs document                                                                                       |
-| `findTextIndices`           | Finds all indices of a character or word in a Google Docs document, similar to Google Docs Find tool                                            |
-| `insertTextAtPosition`      | Inserts text at a specific character position in a Google Docs document                                                                         |
-| `deleteTextRange`           | Deletes specific content ranges in a Google Docs document using precomputed start and end indices                                               |
-| `getParagraphRanges`        | Identifies paragraph boundaries and returns exact ranges for deletion                                                                           |
-| `insertDocHyperlink`        | Adds a hyperlink to existing text in a Google Docs document. Links ALL occurrences of searchText or specific range                              |
-| `removeDocHyperlinks`       | Removes hyperlinks from text in a Google Docs document. Can remove all hyperlinks or only those containing specific text                        |
-| `exportDoc`                 | Exports a Google Doc to specified format and saves it in the same Drive folder                                                                  |
-| `applyTextStyle`            | Applies text styling to a range of text in a Google Doc (bold, italic, color, font, etc.)                                                       |
-| `applyParagraphStyle`       | Applies paragraph styling to a range of text in a Google Doc (alignment, spacing, indentation, etc.)                                            |
-| `setListStyle`              | Applies list formatting (bullets or numbering) to a range of text in a Google Doc                                                               |
-| `removeAllFormattingDoc`    | Removes all text and paragraph formatting from a range in a Google Doc                                                                          |
-| `getAllCustomFormattingDoc` | Retrieves all custom formatting information from a Google Docs document, including text styles, paragraph styles, lists, and formatting details |
-| `insertTable`               | Inserts a table with specified rows and columns at a given position in a Google Docs document                                                   |
-| `updateTable`               | Updates a table in a Google Docs document by inserting/deleting rows/columns or updating cell content                                           |
-| `deleteTable`               | Deletes a table from a Google Docs document by specifying its start and end index                                                               |
-| `insertImage`               | Inserts an image from a URL into a Google Docs document at a specified position. Supports both public URLs and data URIs                        |
-
----
-
-## 💡 Use Cases
-
-### 📊 Data Analysis & Reporting
-
-- Automatically generate reports from spreadsheet data
-- Create charts and visualizations programmatically
-- Apply conditional formatting based on data patterns
-
-### 📝 Document Automation
-
-- Generate documents from templates
-- Bulk create and format Google Docs
-- Export documents to multiple formats
-
-### 🗂️ File Management
-
-- Organize and structure Drive folders
-- Manage permissions and sharing at scale
-- Search and retrieve files based on criteria
-
-### 🤖 AI-Powered Workflows
-
-- Let AI agents read and write to your spreadsheets
-- Enable Claude to edit documents based on instructions
-- Automate repetitive Google Workspace tasks
-
----
-
-## 🛠️ Tech Stack
-
-| Technology               | Purpose                                                                                    |
-|--------------------------|--------------------------------------------------------------------------------------------|
-| **TypeScript**           | Type-safe application development                                                          |
-| **Google Drive API v3**  | Folder and file operations (fetch, create, delete, rename, permissions)                    |
-| **Google Sheets API v4** | Full spreadsheet automation (create, manipulate sheets, rows, columns, charts, formatting) |
-| **Google Docs API v1**   | Advanced document operations (content editing, tables, images, formatting, exporting)      |
-| **MCP SDK**              | Model Context Protocol server framework                                                    |
-| **Zod**                  | Schema-based input validation                                                              |
-| **googleapis**           | Official Google APIs Node.js client                                                        |
-| **OAuth 2.0**            | Secure authentication and authorization                                                    |
-
----
-
-## 🔐 Security & Privacy
-
-- **OAuth 2.0** authentication ensures secure access
-- **Session tokens** stored locally with encryption
-- **Scoped permissions** - only requested Google Workspace access
-- **No data storage** - all operations are direct API calls
-- **Credential isolation** - user credentials never shared
-
----
-
-## 🚀 Deployment
-
-### Development Mode
+**4. Start or build it**
 
 ```bash
-npm run dev
+npm run dev       # start it from the code
+npm run package   # build the app into the folder dist
 ```
 
-## 📈 Project Stats
+On a Mac you get the Mac app, and on Windows the Windows app.
 
-- **76 Tools** - Comprehensive Google Workspace automation
-- **3 APIs** - Drive, Sheets, and Docs integration
-- **Type-Safe** - Built with TypeScript for reliability
-- **Production-Ready** - Used in real-world applications
+**Made with** TypeScript, the [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk), [googleapis](https://github.com/googleapis/google-api-nodejs-client) and [Zod](https://zod.dev/).
 
----
+## Contributing
 
-## 🌟 Keywords
+Ideas, bugs and pull requests are welcome. Please [open an issue](https://github.com/chayan-1906/Google-Workspace-MCP/issues) and tell what you asked, what happened and what you expected. Leave out private content of your files.
 
-Google Workspace, MCP Server, Claude AI, TypeScript, Google Drive API, Google Sheets API, Google Docs API, Automation, AI Integration, Model Context Protocol, OAuth 2.0, Document Automation, Spreadsheet Automation, File Management, AI Agents, LLM Integration, API Integration, Cross-Platform, Node.js, Workspace Productivity
+**If this saves you time, please give it a ⭐.** It helps other people find it.
 
----
+## License
 
-## 🔗 License
+[MIT](LICENSE) © Padmanabha Das
 
-MIT
+<sub>This project is not made or supported by Google or Anthropic. Google Workspace, Google Drive, Google Docs, Google Sheets and Google Slides are trademarks of Google LLC.</sub>
