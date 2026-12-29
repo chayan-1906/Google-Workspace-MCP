@@ -63,6 +63,7 @@ const tools = {
     customCellFormatting: 'custom-cell-formatting',
     clearAllCustomCellFormattingSheet: 'clear-all-custom-cell-formatting-sheet',
     duplicateSheetTab: 'duplicate-sheet-tab',     // copySheet in remix
+    copySheetTab: 'copy-sheet-tab',
     mergeCells: 'merge-cells',
     unmergeCells: 'unmerge-cells',
     setHeightWidth: 'set-height-width',

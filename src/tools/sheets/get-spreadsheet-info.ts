@@ -5,7 +5,7 @@ import {McpServer} from "@modelcontextprotocol/sdk/server/mcp.js";
 import {sendError} from "mcp-utils/utils";
 import {transport} from "../../server";
 import {tools} from "../../utils/constants";
-import {ISheetTab} from "../../types/sheets";
+import {ISheetChart, ISheetTab} from "../../types/sheets";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
 import {getColumnLetter, getSheetTabs} from "../../utils/sheets";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
@@ -14,10 +14,11 @@ const getSpreadsheetInfo = async (spreadsheetId: string, auth: Auth.OAuth2Client
     const sheets = GoogleApiClientFactory.createSheetsClient(auth);
     const tabs: ISheetTab[] = await getSheetTabs(sheets, spreadsheetId);
 
-    return tabs.map(({title, sheetId, rowCount, columnCount, isHidden}: ISheetTab, i: number) => {
+    return tabs.map(({title, sheetId, rowCount, columnCount, isHidden, charts}: ISheetTab, i: number) => {
         // a tab that holds only a chart has no cells
         const size: string = columnCount > 0 ? `${rowCount} rows, ${columnCount} columns (A to ${getColumnLetter(columnCount - 1)})` : 'no cells';
-        return `${i + 1}. 📄 ${title} → \`${sheetId}\`\n${size}${isHidden ? ', hidden' : ''}`;
+        const chartLines: string = charts.map((chart: ISheetChart) => `\n📊 ${chart.title || '(no title)'}${chart.cell ? ` at ${chart.cell}` : ''} → \`${chart.chartId}\``).join('');
+        return `${i + 1}. 📄 ${title} → \`${sheetId}\`\n${size}${isHidden ? ', hidden' : ''}${chartLines}`;
     });
 }
 
@@ -25,7 +26,7 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
     server.registerTool(
         tools.getSpreadsheetInfo,
         {
-            description: 'Lists the tabs of a Google Spreadsheet with the name, ID and size of each, without reading any cells. The size also counts empty rows and columns. Use this first to find the right tab of a big spreadsheet',
+            description: 'Lists the tabs of a Google Spreadsheet with the name, ID, size and charts of each, without reading any cells. The size also counts empty rows and columns. Use this first to find the right tab of a big spreadsheet',
             inputSchema: {
                 spreadsheetId: z.string().describe('The ID of the Google Spreadsheet'),
             },

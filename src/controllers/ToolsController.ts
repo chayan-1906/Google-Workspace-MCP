@@ -63,6 +63,7 @@ import {registerTool as unfreezeRowsColumns} from '../tools/sheets/unfreeze-rows
 import {registerTool as customCellFormatting} from '../tools/sheets/custom-cell-formatting';
 import {registerTool as clearAllCustomCellFormattingSheet} from '../tools/sheets/clear-all-custom-cell-formatting-sheet';
 import {registerTool as duplicateSheetTab} from '../tools/sheets/duplicate-sheet-tab';
+import {registerTool as copySheetTab} from '../tools/sheets/copy-sheet-tab';
 import {registerTool as mergeCells} from '../tools/sheets/merge-cells';
 import {registerTool as unmergeCells} from '../tools/sheets/unmerge-cells';
 import {registerTool as setHeightWidth} from '../tools/sheets/set-height-width';
@@ -159,6 +160,7 @@ async function setupMcpTools(server: McpServer) {
     customCellFormatting(server, getOAuthClientForUser);
     clearAllCustomCellFormattingSheet(server, getOAuthClientForUser);
     duplicateSheetTab(server, getOAuthClientForUser);
+    copySheetTab(server, getOAuthClientForUser);
     mergeCells(server, getOAuthClientForUser);
     unmergeCells(server, getOAuthClientForUser);
     setHeightWidth(server, getOAuthClientForUser);

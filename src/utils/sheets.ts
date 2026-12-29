@@ -1,5 +1,5 @@
 import type {sheets_v4} from "googleapis";
-import {ISheetTab} from "../types/sheets";
+import {ISheetChart, ISheetTab, ISheetTabPlace} from "../types/sheets";
 
 // 0 is A, 25 is Z, 26 is AA
 const getColumnLetter = (columnIndex: number): string => (columnIndex >= 26 ? getColumnLetter(Math.floor(columnIndex / 26) - 1) : '') + String.fromCharCode(65 + columnIndex % 26);
@@ -7,14 +7,28 @@ const getColumnLetter = (columnIndex: number): string => (columnIndex >= 26 ? ge
 // A is 0, Z is 25, AA is 26
 const getColumnIndex = (letters: string): number => [...letters.toUpperCase()].reduce((index: number, letter: string) => index * 26 + letter.charCodeAt(0) - 64, 0) - 1;
 
+// Google leaves out rowIndex and columnIndex when they are 0
+const getSheetChart = ({chartId, spec, position}: sheets_v4.Schema$EmbeddedChart): ISheetChart => {
+    const anchorCell: sheets_v4.Schema$GridCoordinate | undefined = position?.overlayPosition?.anchorCell;
+    return {
+        chartId: chartId ?? 0,
+        title: spec?.title ?? '',
+        cell: anchorCell && `${getColumnLetter(anchorCell.columnIndex ?? 0)}${(anchorCell.rowIndex ?? 0) + 1}`,
+    };
+}
+
 const getSheetTabs = async (sheets: sheets_v4.Sheets, spreadsheetId: string): Promise<ISheetTab[]> => {
-    const {data} = await sheets.spreadsheets.get({spreadsheetId, fields: 'sheets.properties(sheetId,title,hidden,gridProperties(rowCount,columnCount))'});
-    return (data.sheets ?? []).map(({properties}: sheets_v4.Schema$Sheet) => ({
+    const {data} = await sheets.spreadsheets.get({
+        spreadsheetId,
+        fields: 'sheets(properties(sheetId,title,hidden,gridProperties(rowCount,columnCount)),charts(chartId,spec.title,position.overlayPosition.anchorCell))',
+    });
+    return (data.sheets ?? []).map(({properties, charts}: sheets_v4.Schema$Sheet) => ({
         sheetId: properties?.sheetId ?? 0,
         title: properties?.title ?? '',
         rowCount: properties?.gridProperties?.rowCount ?? 0,
         columnCount: properties?.gridProperties?.columnCount ?? 0,
         isHidden: properties?.hidden ?? false,
+        charts: (charts ?? []).map(getSheetChart),
     }));
 }
 
@@ -125,4 +139,45 @@ const parseRequest = (request: Record<string, any>, tabs: ISheetTab[]): sheets_v
     return parseValue('', request);
 }
 
-export {getColumnLetter, getSheetTabs, parseRange, formatRange, parseRequest};
+// Google leaves out the protection when it copies a tab, so this adds the same protection to the new tab.
+// the new tab already exists here, so a problem comes back as text and not as an error
+const copyTabProtection = async (sheets: sheets_v4.Sheets, source: ISheetTabPlace, target: ISheetTabPlace): Promise<string> => {
+    try {
+        const {data} = await sheets.spreadsheets.get({
+            spreadsheetId: source.spreadsheetId,
+            fields: 'sheets(properties.sheetId,protectedRanges(range,description,warningOnly,editors,unprotectedRanges))',
+        });
+        const sourceTab: sheets_v4.Schema$Sheet | undefined = data.sheets?.find((sheet: sheets_v4.Schema$Sheet) => (sheet.properties?.sheetId ?? 0) === source.sheetId);
+        const protections: sheets_v4.Schema$ProtectedRange[] = sourceTab?.protectedRanges ?? [];
+        if (protections.length === 0) {
+            return '';
+        }
+
+        const moveRange = (range: sheets_v4.Schema$GridRange): sheets_v4.Schema$GridRange => ({...range, sheetId: target.sheetId});
+        await sheets.spreadsheets.batchUpdate({
+            spreadsheetId: target.spreadsheetId,
+            requestBody: {
+                requests: protections.map(({range, description, warningOnly, editors, unprotectedRanges}: sheets_v4.Schema$ProtectedRange) => ({
+                    addProtectedRange: {
+                        protectedRange: {
+                            range: moveRange(range ?? {}),
+                            description,
+                            warningOnly,
+                            // an empty list keeps the range closed when this account can't see its editors
+                            editors: warningOnly ? undefined : editors ?? {users: []},
+                            unprotectedRanges: unprotectedRanges?.map(moveRange),
+                        },
+                    },
+                })),
+            },
+        });
+
+        const hiddenCount: number = protections.filter(({warningOnly, editors}: sheets_v4.Schema$ProtectedRange) => !warningOnly && !editors).length;
+        const hiddenText: string = hiddenCount > 0 ? `\n⚠️ This account can't see who can edit ${hiddenCount} of them, so in the new tab only you and the owner can edit those` : '';
+        return `\n🔒 ${protections.length} protected range(s) copied${hiddenText}`;
+    } catch (error: any) {
+        return `\n⚠️ The protection was not copied, so the new tab is not protected: ${error.message}`;
+    }
+}
+
+export {getColumnLetter, getSheetTabs, parseRange, formatRange, parseRequest, copyTabProtection};

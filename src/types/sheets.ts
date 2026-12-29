@@ -11,6 +11,20 @@ export interface ISheetTab {
     rowCount: number;
     columnCount: number;
     isHidden: boolean;
+    charts: ISheetChart[];
+}
+
+// a chart on a tab. the cell is where its top left corner is, a chart that fills a whole tab has none
+export interface ISheetChart {
+    chartId: number;
+    title: string;
+    cell?: string;
+}
+
+// duplicate-sheet-tab, copy-sheet-tab:: which tab in which spreadsheet
+export interface ISheetTabPlace {
+    spreadsheetId: string;
+    sheetId: number;
 }
 
 // protect-cells
