@@ -9,7 +9,7 @@ import {tools} from "../../utils/constants";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
 import {ISlideAnimation, ISlideAnimationTarget, SlideTransition} from "../../types/slides";
-import {downloadPowerPoint, flattenElements, getShapeIds, getSlidePath, restoreVideosAndCharts, uploadPowerPoint, writeAnimations} from "../../utils/slidesAnimations";
+import {downloadPowerPoint, flattenElements, getShapeIds, getSlidePath, hasComments, restoreVideosAndCharts, uploadPowerPoint, writeAnimations} from "../../utils/slidesAnimations";
 
 // the numbers of the lines that have text, an empty line would need a click without showing anything
 const getLineNumbers = ({shape}: slides_v1.Schema$PageElement): number[] => {
@@ -17,7 +17,7 @@ const getLineNumbers = ({shape}: slides_v1.Schema$PageElement): number[] => {
     return text.split('\n').flatMap((line: string, i: number) => line.trim() ? [i] : []);
 }
 
-const setSlideAnimations = async (presentationId: string, slideNumber: number, animations: ISlideAnimation[] | undefined, transition: SlideTransition | undefined, auth: Auth.OAuth2Client): Promise<number> => {
+const setSlideAnimations = async (presentationId: string, slideNumber: number, animations: ISlideAnimation[] | undefined, transition: SlideTransition | undefined, auth: Auth.OAuth2Client): Promise<{ pictureCount: number; lostCommentPlaces: boolean; }> => {
     if (!animations && !transition) throw new Error('Give animations, a transition or both');
 
     const drive = GoogleApiClientFactory.createDriveClient(auth);
@@ -50,14 +50,17 @@ const setSlideAnimations = async (presentationId: string, slideNumber: number, a
     if (current.revisionId !== presentation.revisionId) throw new Error('Somebody changed the presentation just now, so nothing was saved. Try again');
 
     await uploadPowerPoint(drive, presentationId, powerPoint);
-    return restoreVideosAndCharts(slides, presentationId, pages);
+    return {
+        pictureCount: await restoreVideosAndCharts(slides, presentationId, pages),
+        lostCommentPlaces: hasComments(powerPoint),
+    };
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
     server.registerTool(
         tools.setSlideAnimations,
         {
-            description: `Sets the animations of the objects on one slide of a Google Slides presentation, and how the slide itself comes in. The new list replaces all animations of the slide. Google rebuilds the whole presentation for this: all slides and objects get new IDs, so read them again with ${tools.getPresentationContent} before the next change. Make all other changes first, and the animations last`,
+            description: `Sets the animations of the objects on one slide of a Google Slides presentation, and how the slide itself comes in. The new list replaces all animations of the slide. Google rebuilds the whole presentation for this: all slides and objects get new IDs, so read them again with ${tools.getPresentationContent} before the next change. Comments stay, but may no longer be attached to their slides and objects. Make all other changes first, and the animations last`,
             inputSchema: {
                 presentationId: z.string().describe('The ID of the Google Slides presentation'),
                 slideNumber: z.number().int().min(1).describe('The number of the slide, starting from 1'),
@@ -78,11 +81,12 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
             if (!oauth2Client) return response;
 
             try {
-                const pictureCount: number = await setSlideAnimations(presentationId, slideNumber, animations, transition, oauth2Client);
+                const {pictureCount, lostCommentPlaces} = await setSlideAnimations(presentationId, slideNumber, animations, transition, oauth2Client);
                 const results: string[] = [
                     ...(animations ? [animations.length > 0 ? `🎬 ${animations.length} animation(s)` : '🎬 All animations removed'] : []),
                     ...(transition ? [`🎞️ Transition: ${transition}`] : []),
                     ...(pictureCount > 0 ? [`⚠️ ${pictureCount} video(s) or chart(s) became still pictures and could not be put back. The version history of the presentation still has them`] : []),
+                    ...(lostCommentPlaces ? ['💬 The comments are still there, but some may no longer be attached to their slides and objects'] : []),
                     'All slides and objects have new IDs now',
                 ];
 

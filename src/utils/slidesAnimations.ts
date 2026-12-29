@@ -1,6 +1,6 @@
 import {Readable} from "stream";
-import {strFromU8, unzipSync, zipSync} from "fflate";
 import type {Auth, drive_v3, slides_v1} from "googleapis";
+import {strFromU8, strToU8, unzipSync, zipSync} from "fflate";
 import {createObjectId, getElementBox} from "./slides";
 import {ISlideAnimation, ISlideAnimationTarget, ISlideBox, SlideDirection, SlideTransition} from "../types/slides";
 
@@ -38,10 +38,21 @@ const downloadPowerPoint = async (drive: drive_v3.Drive, presentationId: string,
     return unzipSync(new Uint8Array(data));
 }
 
+const hasComments = (powerPoint: PowerPointFile): boolean => Object.keys(powerPoint).some((path: string) => path.startsWith('ppt/comments/'));
+
+// the presentation keeps its comments when the file is saved, so the ones in the PowerPoint file would come in a second time
+const removeComments = (powerPoint: PowerPointFile): PowerPointFile => Object.fromEntries(Object.entries(powerPoint)
+    .filter(([path]) => !path.startsWith('ppt/comment'))
+    .map(([path, content]) => {
+        if (path === '[Content_Types].xml') return [path, strToU8(strFromU8(content).replace(/<Override\b[^>]*\bPartName="\/ppt\/comment[^>]*\/>/g, ''))];
+        if (path.endsWith('.rels')) return [path, strToU8(strFromU8(content).replace(/<Relationship\b[^>]*\bType="[^"]*\/comment\w*"[^>]*\/>/g, ''))];
+        return [path, content];
+    }));
+
 const uploadPowerPoint = async (drive: drive_v3.Drive, presentationId: string, powerPoint: PowerPointFile): Promise<void> => {
     await drive.files.update({
         fileId: presentationId,
-        media: {mimeType: POWERPOINT_TYPE, body: Readable.from([Buffer.from(zipSync(powerPoint))])},
+        media: {mimeType: POWERPOINT_TYPE, body: Readable.from([Buffer.from(zipSync(removeComments(powerPoint)))])},
         fields: 'id',
     });
 }
@@ -232,4 +243,4 @@ const restoreVideosAndCharts = async (slides: slides_v1.Slides, presentationId: 
     return lostCount - restoredCount;
 }
 
-export {downloadPowerPoint, uploadPowerPoint, getSlidePath, flattenElements, getShapeIds, writeAnimations, readTransition, readAnimations, restoreVideosAndCharts};
+export {downloadPowerPoint, hasComments, uploadPowerPoint, getSlidePath, flattenElements, getShapeIds, writeAnimations, readTransition, readAnimations, restoreVideosAndCharts};
