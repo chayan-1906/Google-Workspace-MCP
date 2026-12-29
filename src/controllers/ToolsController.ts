@@ -107,6 +107,8 @@ import {registerTool as insertPageBreak} from '../tools/docs/insert-page-break';
 import {registerTool as setDocHeaderFooter} from '../tools/docs/set-doc-header-footer';
 import {registerTool as resolveDocSuggestions} from '../tools/docs/resolve-doc-suggestions';
 
+import {registerTool as createPresentation} from '../tools/slides/create-presentation';
+
 async function setupMcpTools(server: McpServer) {
     const start = Date.now();
 
@@ -213,6 +215,8 @@ async function setupMcpTools(server: McpServer) {
     insertPageBreak(server, getOAuthClientForUser);
     setDocHeaderFooter(server, getOAuthClientForUser);
     resolveDocSuggestions(server, getOAuthClientForUser);
+
+    createPresentation(server, getOAuthClientForUser);
 
     await printInConsole(transport, `All tools loaded in ${Date.now() - start}ms`);
 }

@@ -113,6 +113,9 @@ const tools = {
     insertPageBreak: 'insert-page-break',
     setDocHeaderFooter: 'set-doc-header-footer',
     resolveDocSuggestions: 'resolve-doc-suggestions',
+
+    /** google slides */
+    createPresentation: 'create-presentation',
 }
 
 const constants = {

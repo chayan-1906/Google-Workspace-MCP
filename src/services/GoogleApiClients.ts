@@ -16,6 +16,11 @@ class GoogleApiClientFactory {
         const {google} = require('googleapis');
         return google.docs({version: 'v1', auth});
     }
+
+    static createSlidesClient(auth: Auth.OAuth2Client) {
+        const {google} = require('googleapis');
+        return google.slides({version: 'v1', auth});
+    }
 }
 
 export {GoogleApiClientFactory};
