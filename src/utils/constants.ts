@@ -116,6 +116,8 @@ const tools = {
 
     /** google slides */
     createPresentation: 'create-presentation',
+    getPresentationContent: 'get-presentation-content',
+    getSlideImage: 'get-slide-image',
 }
 
 const constants = {

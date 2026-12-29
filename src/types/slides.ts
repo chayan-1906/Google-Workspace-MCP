@@ -11,6 +11,16 @@ export interface INewSlide {
     notes?: string;
 }
 
+// get-presentation-content:: how an object is placed, stretched and turned on a slide, with x and y in points
+export interface IPointTransform {
+    scaleX: number;
+    scaleY: number;
+    shearX: number;
+    shearY: number;
+    x: number;
+    y: number;
+}
+
 // which text boxes a layout has, with the names Google gives them
 export interface ISlideLayout {
     predefinedLayout: string;

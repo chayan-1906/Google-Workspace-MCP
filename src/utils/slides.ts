@@ -1,6 +1,6 @@
 import {randomUUID} from "crypto";
 import type {slides_v1} from "googleapis";
-import {INewSlide, ISlideLayout, SlideLayout} from "../types/slides";
+import {INewSlide, IPointTransform, ISlideLayout, SlideLayout} from "../types/slides";
 
 const SLIDE_LAYOUTS: Record<SlideLayout, ISlideLayout> = {
     title: {predefinedLayout: 'TITLE', title: 'CENTERED_TITLE', body: 'SUBTITLE'},
@@ -60,7 +60,8 @@ const getNewSlideRequests = (slide: INewSlide, slideId: string): slides_v1.Schem
     ];
 }
 
-const createSlideId = (): string => randomUUID();
+// short, because every ID is read again and again and takes up context
+const createSlideId = (): string => `slide_${randomUUID().slice(0, 8)}`;
 
 // Google makes the box for the speaker notes together with the slide, so its ID is only known after that
 const addSpeakerNotes = async (slides: slides_v1.Slides, presentationId: string, notes: Map<string, string>): Promise<void> => {
@@ -84,4 +85,91 @@ const addSpeakerNotes = async (slides: slides_v1.Slides, presentationId: string,
     });
 }
 
-export {getNewSlideRequests, createSlideId, addSpeakerNotes};
+// Google gives most sizes in EMU, and 12700 EMU are one point
+const getPoints = (dimension: slides_v1.Schema$Dimension | null | undefined): number => (dimension?.magnitude ?? 0) / (dimension?.unit === 'PT' ? 1 : 12700);
+const toPoints = (dimension: slides_v1.Schema$Dimension | null | undefined): number => Math.round(getPoints(dimension));
+
+// the text as a person sees it: points of a list start with "- ", and links look like [text](address)
+const getSlideText = (text: slides_v1.Schema$TextContent | null | undefined): string => (text?.textElements ?? []).map(({paragraphMarker, textRun, autoText}: slides_v1.Schema$TextElement) => {
+    if (paragraphMarker) return paragraphMarker.bullet ? `${'  '.repeat(paragraphMarker.bullet.nestingLevel ?? 0)}- ` : '';
+    // a line break inside a paragraph comes as a vertical tab
+    const content: string = (textRun?.content ?? autoText?.content ?? '').replace(/\v/g, '\n');
+    const url: string | null | undefined = textRun?.style?.link?.url;
+    return url && content.trim() ? content.replace(/^(\s*)([\s\S]*?)(\s*)$/, (_: string, before: string, linkText: string, after: string) => `${before}[${linkText}](${url})${after}`) : content;
+}).join('').trimEnd();
+
+// one line for each row. when a cell has several lines, the next lines line up with the text after "Row 0: "
+const getTableText = (table: slides_v1.Schema$Table): string => (table.tableRows ?? []).map(({tableCells}: slides_v1.Schema$TableRow, i: number) => {
+    const label: string = `Row ${i}: `;
+    const cells: string = (tableCells ?? []).map(({text}: slides_v1.Schema$TableCell) => getSlideText(text) || '(empty)').join(' | ');
+    return `${label}${cells.replace(/\n/g, `\n${' '.repeat(label.length)}`)}`;
+}).join('\n');
+
+// the place of an object inside a group is measured from the group, so this puts both together. the result is in points
+const joinTransforms = (transform: slides_v1.Schema$AffineTransform | undefined, parent: IPointTransform | undefined): IPointTransform => {
+    const {scaleX = 0, scaleY = 0, shearX = 0, shearY = 0, translateX = 0, translateY = 0, unit}: slides_v1.Schema$AffineTransform = transform ?? {scaleX: 1, scaleY: 1};
+    const own: IPointTransform = {
+        scaleX: scaleX ?? 0,
+        scaleY: scaleY ?? 0,
+        shearX: shearX ?? 0,
+        shearY: shearY ?? 0,
+        x: getPoints({magnitude: translateX, unit}),
+        y: getPoints({magnitude: translateY, unit}),
+    };
+    if (!parent) return own;
+
+    return {
+        scaleX: parent.scaleX * own.scaleX + parent.shearX * own.shearY,
+        shearX: parent.scaleX * own.shearX + parent.shearX * own.scaleY,
+        shearY: parent.shearY * own.scaleX + parent.scaleY * own.shearY,
+        scaleY: parent.shearY * own.shearX + parent.scaleY * own.scaleY,
+        x: parent.scaleX * own.x + parent.shearX * own.y + parent.x,
+        y: parent.shearY * own.x + parent.scaleY * own.y + parent.y,
+    };
+}
+
+const getPositionText = ({size, table}: slides_v1.Schema$PageElement, {scaleX, scaleY, shearX, shearY, x, y}: IPointTransform): string => {
+    // the size of a table is only right in its columns and rows
+    if (table) {
+        const tableWidth: number = (table.tableColumns ?? []).reduce((sum: number, {columnWidth}: slides_v1.Schema$TableColumnProperties) => sum + getPoints(columnWidth), 0);
+        const tableHeight: number = (table.tableRows ?? []).reduce((sum: number, {rowHeight}: slides_v1.Schema$TableRow) => sum + getPoints(rowHeight), 0);
+        return `, at ${Math.round(x)},${Math.round(y)}, size ${Math.round(tableWidth)}×${Math.round(tableHeight)}`;
+    }
+
+    // the space that the object takes up on the slide, also when it is turned or mirrored
+    const [width, height]: number[] = [getPoints(size?.width), getPoints(size?.height)];
+    const xParts: number[] = [scaleX * width, shearX * height];
+    const yParts: number[] = [shearY * width, scaleY * height];
+    const getStart = (start: number, parts: number[]): number => Math.round(start + parts.reduce((sum: number, part: number) => sum + Math.min(part, 0), 0));
+    const getLength = (parts: number[]): number => Math.round(parts.reduce((sum: number, part: number) => sum + Math.abs(part), 0));
+    return `, at ${getStart(x, xParts)},${getStart(y, yParts)}, size ${getLength(xParts)}×${getLength(yParts)}`;
+}
+
+// what kind of object it is, in a few words
+const getElementName = ({shape, image, video, table, sheetsChart, wordArt, elementGroup}: slides_v1.Schema$PageElement): string => {
+    if (table) return `Table ${table.rows}×${table.columns}`;
+    if (image) return 'Image';
+    if (video) return `Video ${video.source === 'YOUTUBE' ? `https://www.youtube.com/watch?v=${video.id}` : `from Drive, file ${video.id}`}`;
+    if (sheetsChart) return `Chart ${sheetsChart.chartId} from the Google Sheet ${sheetsChart.spreadsheetId}`;
+    if (wordArt) return 'Word art';
+    if (elementGroup) return 'Group';
+    const placeholderType: string | null | undefined = shape?.placeholder?.type;
+    if (placeholderType) return `${placeholderType.replace('CENTERED_', '').charAt(0)}${placeholderType.replace('CENTERED_', '').slice(1).replace(/_/g, ' ').toLowerCase()} box`;
+    return shape?.shapeType === 'TEXT_BOX' ? 'Text box' : `Shape ${shape?.shapeType ?? 'of an unknown kind'}`;
+}
+
+// one object of a slide with its ID and text. lines and arrows have nothing to read, so they are left out
+const getElementText = (element: slides_v1.Schema$PageElement, showPositions: boolean, parent?: IPointTransform): string => {
+    const {objectId, title, description, transform, shape, table, line, wordArt, elementGroup} = element;
+    if (line) return '';
+
+    const altText: string = [title, description].filter(Boolean).join(', ');
+    const place: IPointTransform = joinTransforms(transform, parent);
+    // Google gives no size for a group, only for the objects in it
+    const head: string = `• ${getElementName(element)}${altText ? ` "${altText}"` : ''} → \`${objectId}\`${showPositions && !elementGroup ? getPositionText(element, place) : ''}`;
+    const children: string[] = (elementGroup?.children ?? []).map((child: slides_v1.Schema$PageElement) => getElementText(child, showPositions, place)).filter(Boolean);
+    const text: string = table ? getTableText(table) : wordArt?.renderedText ?? (shape ? getSlideText(shape.text) || (shape.placeholder ? '(empty)' : '') : children.join('\n'));
+    return text ? `${head}\n${text.replace(/^/gm, '  ')}` : head;
+}
+
+export {getNewSlideRequests, createSlideId, addSpeakerNotes, toPoints, getSlideText, getElementText};

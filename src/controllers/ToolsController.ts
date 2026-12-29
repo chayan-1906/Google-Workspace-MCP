@@ -108,6 +108,8 @@ import {registerTool as setDocHeaderFooter} from '../tools/docs/set-doc-header-f
 import {registerTool as resolveDocSuggestions} from '../tools/docs/resolve-doc-suggestions';
 
 import {registerTool as createPresentation} from '../tools/slides/create-presentation';
+import {registerTool as getPresentationContent} from '../tools/slides/get-presentation-content';
+import {registerTool as getSlideImage} from '../tools/slides/get-slide-image';
 
 async function setupMcpTools(server: McpServer) {
     const start = Date.now();
@@ -217,6 +219,8 @@ async function setupMcpTools(server: McpServer) {
     resolveDocSuggestions(server, getOAuthClientForUser);
 
     createPresentation(server, getOAuthClientForUser);
+    getPresentationContent(server, getOAuthClientForUser);
+    getSlideImage(server, getOAuthClientForUser);
 
     await printInConsole(transport, `All tools loaded in ${Date.now() - start}ms`);
 }
