@@ -125,3 +125,20 @@ export interface ISlideLayout {
     body?: string;
     hasSecondBody?: boolean;
 }
+
+// add-slides:: a normal text box, for a theme that has no layout for it
+export interface INewSlideTextBox extends ISlideBox {
+    fontSize: number;
+    bold?: boolean;
+    centered?: boolean;
+}
+
+// add-slides:: a layout that the presentation really has, and which of its boxes get the text. the unused ones are deleted from the new slide
+export interface IDeckLayout {
+    layoutId: string;
+    title?: any;
+    body?: any;
+    secondBody?: any;
+    unused: any[];
+    textBoxes?: { title: INewSlideTextBox; body?: INewSlideTextBox; secondBody?: INewSlideTextBox; };
+}

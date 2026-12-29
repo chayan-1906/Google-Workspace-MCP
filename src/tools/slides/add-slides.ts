@@ -4,21 +4,27 @@ import {OAuth2Client} from 'googleapis-common';
 import {McpServer} from "@modelcontextprotocol/sdk/server/mcp.js";
 import {sendError} from "mcp-utils/utils";
 import {transport} from "../../server";
-import {INewSlide} from "../../types/slides";
 import {tools} from "../../utils/constants";
+import {getLayoutPicker} from "../../utils/slidesLayouts";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
+import {IDeckLayout, INewSlide, SlideLayout} from "../../types/slides";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
-import {addSpeakerNotes, createSlideId, getNewSlideRequests, getSlideIds, newSlideSchema} from "../../utils/slides";
+import {addSpeakerNotes, createSlideId, getLayoutName, getNewSlideRequests, newSlideSchema} from "../../utils/slides";
 
 const addSlides = async (presentationId: string, newSlides: INewSlide[], position: number | undefined, auth: Auth.OAuth2Client): Promise<string[]> => {
     const slides = GoogleApiClientFactory.createSlidesClient(auth);
 
-    const slideCount: number = (await getSlideIds(slides, presentationId)).length;
+    const {data: presentation} = await slides.presentations.get({
+        presentationId,
+        fields: 'pageSize,slides(objectId,slideProperties(layoutObjectId,masterObjectId)),layouts(objectId,layoutProperties,pageElements(transform,shape(placeholder),image(placeholder)))',
+    });
+    const slideCount: number = presentation.slides?.length ?? 0;
     const firstNumber: number = position ?? slideCount + 1;
     if (firstNumber > slideCount + 1) throw new Error(`The position can be 1 to ${slideCount + 1}, the presentation has ${slideCount} slide(s)`);
 
+    const pickLayout: (layoutName: SlideLayout) => IDeckLayout = getLayoutPicker(presentation, firstNumber - 1);
     const slideIds: string[] = newSlides.map(createSlideId);
-    const requests: slides_v1.Schema$Request[] = newSlides.flatMap((slide: INewSlide, i: number) => getNewSlideRequests(slide, slideIds[i], firstNumber - 1 + i));
+    const requests: slides_v1.Schema$Request[] = newSlides.flatMap((slide: INewSlide, i: number) => getNewSlideRequests(slide, slideIds[i], firstNumber - 1 + i, pickLayout));
     await slides.presentations.batchUpdate({presentationId, requestBody: {requests}});
 
     try {
@@ -27,14 +33,17 @@ const addSlides = async (presentationId: string, newSlides: INewSlide[], positio
         throw new Error(`The slides were added, but without their notes: ${error.message}`);
     }
 
-    return slideIds.map((slideId: string, i: number) => `📽️ Slide ${firstNumber + i} → \`${slideId}\``);
+    return slideIds.map((slideId: string, i: number) => {
+        const hasTextBoxes: boolean = !!pickLayout(getLayoutName(newSlides[i])).textBoxes;
+        return `📽️ Slide ${firstNumber + i} → \`${slideId}\`${hasTextBoxes ? ` (the theme has no layout for it, so it has normal text boxes. Check it with ${tools.getSlideImage})` : ''}`;
+    });
 }
 
 export const registerTool = (server: McpServer, getOAuthClientForUser: (email: string) => Promise<OAuth2Client | null>) => {
     server.registerTool(
         tools.addSlides,
         {
-            description: 'Adds one or more new slides with text and speaker notes to a Google Slides presentation',
+            description: 'Adds one or more new slides with text and speaker notes to a Google Slides presentation, in the theme of the slide before them',
             inputSchema: {
                 presentationId: z.string().describe('The ID of the Google Slides presentation'),
                 slides: z.array(newSlideSchema).min(1).describe('The new slides in order'),

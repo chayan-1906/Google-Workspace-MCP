@@ -1,7 +1,7 @@
 import {z} from "zod";
 import {randomUUID} from "crypto";
 import type {slides_v1} from "googleapis";
-import {INewSlide, IPointTransform, ISlideBox, ISlideLayout, SlideLayout} from "../types/slides";
+import {IDeckLayout, INewSlide, INewSlideTextBox, IPointTransform, ISlideBox, ISlideLayout, SlideLayout} from "../types/slides";
 
 const SLIDE_LAYOUTS: Record<SlideLayout, ISlideLayout> = {
     title: {predefinedLayout: 'TITLE', title: 'CENTERED_TITLE', body: 'SUBTITLE'},
@@ -46,8 +46,32 @@ const newSlideSchema = z.object({
     notes: z.string().optional().describe('The speaker notes, which only the speaker sees'),
 });
 
-// all requests for one new slide. the slide gets the given ID, so that its notes can be added later. without an index it goes to the end
-const getNewSlideRequests = (slide: INewSlide, slideId: string, insertionIndex?: number): slides_v1.Schema$Request[] => {
+// the text of one box of a new slide. with a textBox the box is made here, otherwise it already comes from the layout
+const getBoxRequests = (slideId: string, objectId: string, text: string | undefined, hasBullets: boolean, textBox: INewSlideTextBox | undefined): slides_v1.Schema$Request[] => {
+    if (!text || !textBox) return getTextRequests(objectId, text, hasBullets);
+
+    const {x, y, width, height, fontSize, bold = false, centered}: INewSlideTextBox = textBox;
+    return [
+        {
+            createShape: {
+                objectId,
+                shapeType: 'TEXT_BOX',
+                elementProperties: {
+                    pageObjectId: slideId,
+                    size: {width: {magnitude: width, unit: 'PT'}, height: {magnitude: height, unit: 'PT'}},
+                    transform: {scaleX: 1, scaleY: 1, translateX: x, translateY: y, unit: 'PT'},
+                },
+            },
+        },
+        ...getTextRequests(objectId, text, hasBullets),
+        {updateTextStyle: {objectId, textRange: {type: 'ALL'}, style: {bold, fontSize: {magnitude: fontSize, unit: 'PT'}}, fields: 'bold,fontSize'}},
+        ...(centered ? [{updateParagraphStyle: {objectId, textRange: {type: 'ALL'}, style: {alignment: 'CENTER'}, fields: 'alignment'}}] : []),
+    ];
+}
+
+// all requests for one new slide. the slide gets the given ID, so that its notes can be added later. without an index it goes to the end.
+// a new presentation always has the layouts of Google, for any other one pickLayout gives a layout that it really has
+const getNewSlideRequests = (slide: INewSlide, slideId: string, insertionIndex?: number, pickLayout?: (layoutName: SlideLayout) => IDeckLayout): slides_v1.Schema$Request[] => {
     const layoutName: SlideLayout = getLayoutName(slide);
     const layout: ISlideLayout = SLIDE_LAYOUTS[layoutName];
     const {title, body, secondBody, bullets} = slide;
@@ -57,22 +81,32 @@ const getNewSlideRequests = (slide: INewSlide, slideId: string, insertionIndex?:
 
     // only the list layouts get bullets, a subtitle or the text under a big number looks wrong with them
     const hasBullets: boolean = bullets && ['content', 'two-columns'].includes(layoutName);
+    const deckLayout: IDeckLayout | undefined = pickLayout?.(layoutName);
+    const boxes: Omit<IDeckLayout, 'layoutId'> = deckLayout ?? {
+        title: layout.title && {type: layout.title, index: 0},
+        body: layout.body && {type: layout.body, index: 0},
+        secondBody: layout.hasSecondBody && {type: 'BODY', index: 1},
+        unused: [],
+    };
+
     return [
         {
             createSlide: {
                 objectId: slideId,
                 insertionIndex,
-                slideLayoutReference: {predefinedLayout: layout.predefinedLayout},
+                slideLayoutReference: deckLayout ? {layoutId: deckLayout.layoutId} : {predefinedLayout: layout.predefinedLayout},
                 placeholderIdMappings: [
-                    ...(layout.title ? [{layoutPlaceholder: {type: layout.title, index: 0}, objectId: `${slideId}_title`}] : []),
-                    ...(layout.body ? [{layoutPlaceholder: {type: layout.body, index: 0}, objectId: `${slideId}_body`}] : []),
-                    ...(layout.hasSecondBody ? [{layoutPlaceholder: {type: 'BODY', index: 1}, objectId: `${slideId}_body2`}] : []),
+                    ...(boxes.title ? [{layoutPlaceholder: boxes.title, objectId: `${slideId}_title`}] : []),
+                    ...(boxes.body ? [{layoutPlaceholder: boxes.body, objectId: `${slideId}_body`}] : []),
+                    ...(boxes.secondBody ? [{layoutPlaceholder: boxes.secondBody, objectId: `${slideId}_body2`}] : []),
+                    ...boxes.unused.map((layoutPlaceholder: slides_v1.Schema$Placeholder, i: number) => ({layoutPlaceholder, objectId: `${slideId}_unused${i}`})),
                 ],
             },
         },
-        ...getTextRequests(`${slideId}_title`, title, false),
-        ...getTextRequests(`${slideId}_body`, body, hasBullets),
-        ...getTextRequests(`${slideId}_body2`, secondBody, hasBullets),
+        ...boxes.unused.map((_: slides_v1.Schema$Placeholder, i: number) => ({deleteObject: {objectId: `${slideId}_unused${i}`}})),
+        ...getBoxRequests(slideId, `${slideId}_title`, title, false, boxes.textBoxes?.title),
+        ...getBoxRequests(slideId, `${slideId}_body`, body, hasBullets, boxes.textBoxes?.body),
+        ...getBoxRequests(slideId, `${slideId}_body2`, secondBody, hasBullets, boxes.textBoxes?.secondBody),
     ];
 }
 
@@ -223,4 +257,4 @@ const getElementText = (element: slides_v1.Schema$PageElement, showPositions: bo
     return text ? `${head}\n${text.replace(/^/gm, '  ')}` : head;
 }
 
-export {BULLET_PRESET, getListText, newSlideSchema, getNewSlideRequests, createObjectId, createSlideId, addSpeakerNotes, getSlideIds, pickSlideIds, getPoints, toPoints, getSlideText, getElementBox, getElementText};
+export {SLIDE_LAYOUTS, BULLET_PRESET, getListText, getLayoutName, newSlideSchema, getNewSlideRequests, createObjectId, createSlideId, addSpeakerNotes, getSlideIds, pickSlideIds, getPoints, toPoints, getSlideText, getElementBox, getElementText};
