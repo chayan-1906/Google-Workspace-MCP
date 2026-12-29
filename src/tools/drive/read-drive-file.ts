@@ -18,7 +18,8 @@ const MAX_OFFICE_FILE_BYTES = 50 * 1024 * 1024; // 50 MB
 const MAX_IMAGE_BYTES = 700 * 1024;
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 
-// the Docs and Sheets APIs only read the current version, but Drive can give an old one as another file type
+// the Docs and Sheets APIs only read the current version, but Drive can give an old one as another file type.
+// not for Slides: Google always gives the current version there, whatever version is asked for
 const OLD_VERSION_TYPES: Record<string, string> = {
     'application/vnd.google-apps.document': 'text/markdown',
     'application/vnd.google-apps.spreadsheet': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -49,6 +50,7 @@ const readDriveFile = async (fileId: string, versionId: string | undefined, auth
 
     if (mimeType === 'application/vnd.google-apps.document') throw new Error(`"${name}" is a Google Doc, use ${tools.getDocContent} instead`);
     if (mimeType === 'application/vnd.google-apps.spreadsheet') throw new Error(`"${name}" is a Google Sheet, use ${tools.getSheetTabContent} instead`);
+    if (mimeType === 'application/vnd.google-apps.presentation') throw new Error(`"${name}" is a Google Slides presentation, use ${tools.getPresentationContent} instead${versionId ? '. Google gives no old versions of Slides, only the current one' : ''}`);
     if (mimeType.startsWith('application/vnd.google-apps.')) throw new Error(`"${name}" has no content that can be read (${mimeType})`);
 
     const download = async (): Promise<Buffer> => {
@@ -92,7 +94,7 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
     server.registerTool(
         tools.readDriveFile,
         {
-            description: `Reads a text file (TXT, JSON, CSV, Markdown, code, etc.), the text of a PDF, Word (.docx), Excel (.xlsx) or PowerPoint (.pptx) file, or an image from Google Drive. A long text comes in parts. For Google Docs use ${tools.getDocContent}, for Google Sheets use ${tools.getSheetTabContent}. With a versionId it reads an old version, also of a Google Doc or Sheet`,
+            description: `Reads a text file (TXT, JSON, CSV, Markdown, code, etc.), the text of a PDF, Word (.docx), Excel (.xlsx) or PowerPoint (.pptx) file, or an image from Google Drive. A long text comes in parts. For Google Docs use ${tools.getDocContent}, for Google Sheets use ${tools.getSheetTabContent}, for Google Slides use ${tools.getPresentationContent}. With a versionId it reads an old version, also of a Google Doc or Sheet, but not of Google Slides`,
             inputSchema: {
                 fileId: z.string().describe('The ID of the file to read'),
                 versionId: z.string().optional().describe(`The ID of an old version, from ${tools.listFileVersions}. Leave it out to read the current version`),
