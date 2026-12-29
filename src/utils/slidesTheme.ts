@@ -49,9 +49,14 @@ const getThemeColors = (master: slides_v1.Schema$Page, {backgroundColor, textCol
     return Object.fromEntries(THEME_COLOR_TYPES.map((type: string) => [type, colors[type]] as const));
 }
 
+// the font that normal text has in a theme
+const getThemeFont = (master: slides_v1.Schema$Page | undefined): string | undefined => master?.pageElements
+    ?.find(({shape}: slides_v1.Schema$PageElement) => shape?.placeholder?.type === 'BODY')?.shape?.text?.textElements
+    ?.find(({textRun}: slides_v1.Schema$TextElement) => textRun)?.textRun?.style?.fontFamily ?? undefined;
+
 // all requests to change one theme of a presentation. themeLayouts are the layouts that belong to it
 const getThemeRequests = (master: slides_v1.Schema$Page, themeLayouts: slides_v1.Schema$Page[], theme: ISlidesTheme): slides_v1.Schema$Request[] => {
-    const {backgroundColor, textColor, secondTextColor, titleColor, accentColors, linkColor, titleFont, bodyFont} = theme;
+    const {backgroundColor, textColor, secondTextColor, titleColor, accentColors, linkColor, titleFont, boldTitles, bodyFont} = theme;
     const hasNewText: boolean = !!backgroundColor || !!textColor;
     const hasNewColors: boolean = hasNewText || !!secondTextColor || !!accentColors || !!linkColor;
 
@@ -92,8 +97,10 @@ const getThemeRequests = (master: slides_v1.Schema$Page, themeLayouts: slides_v1
             : isTitle && titleColor ? getColor(titleColor)
                 : isTitle && hasNewText ? {themeColor: 'DARK1'}
                     : type === 'BODY' && (hasNewText || secondTextColor) ? {themeColor: 'DARK2'} : undefined;
+        const hasNewBold: boolean = isTitle && boldTitles !== undefined && (isMaster || firstRun.style?.bold !== undefined);
         const style: slides_v1.Schema$TextStyle = {
             ...(hasNewFont ? {fontFamily} : {}),
+            ...(hasNewBold ? {bold: boldTitles} : {}),
             ...(newColor ? {foregroundColor: {opaqueColor: newColor}} : {}),
         };
         return Object.keys(style).length > 0 ? [{updateTextStyle: {objectId, textRange: {type: 'ALL'}, style, fields: Object.keys(style).join(',')}}] : [];
@@ -121,4 +128,4 @@ const hasUnreadableText = ({shape, table, elementGroup}: slides_v1.Schema$PageEl
         || (table?.tableRows ?? []).some(({tableCells}: slides_v1.Schema$TableRow) => (tableCells ?? []).some(({text, tableCellProperties}: slides_v1.Schema$TableCell) => isUnreadable(text, tableCellProperties?.tableCellBackgroundFill)));
 }
 
-export {isReadable, getPlainTextColor, getThemeColors, getThemeRequests, hasUnreadableText};
+export {isReadable, getPlainTextColor, getThemeColors, getThemeFont, getThemeRequests, hasUnreadableText};

@@ -152,5 +152,6 @@ export interface ISlidesTheme {
     accentColors?: string[];
     linkColor?: string;
     titleFont?: string;
+    boldTitles?: boolean;
     bodyFont?: string;
 }

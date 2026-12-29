@@ -12,7 +12,7 @@ import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
 import {getThemeColors, getThemeRequests, hasUnreadableText, isReadable} from "../../utils/slidesTheme";
 
 const setSlidesTheme = async (presentationId: string, theme: ISlidesTheme, auth: Auth.OAuth2Client): Promise<string[]> => {
-    if (Object.values(theme).every((value: string | string[] | undefined) => value === undefined)) throw new Error('Give at least one colour or font');
+    if (Object.values(theme).every((value: string | string[] | boolean | undefined) => value === undefined)) throw new Error('Give at least one colour or font');
 
     const slides = GoogleApiClientFactory.createSlidesClient(auth);
     const {data} = await slides.presentations.get({
@@ -31,7 +31,7 @@ const setSlidesTheme = async (presentationId: string, theme: ISlidesTheme, auth:
     await slides.presentations.batchUpdate({presentationId, requestBody: {requests}});
 
     const {LIGHT1: background, DARK1: text, HYPERLINK: link}: Record<string, string> = getThemeColors(masters[0], theme);
-    const {backgroundColor, textColor, titleColor, secondTextColor, accentColors, linkColor, titleFont, bodyFont} = theme;
+    const {backgroundColor, textColor, titleColor, secondTextColor, accentColors, linkColor, titleFont, boldTitles, bodyFont} = theme;
     const hardToRead: string[] = [textColor, titleColor, secondTextColor, linkColor].filter((color: string | undefined): color is string => !!color && !isReadable(color, background));
     const hasOwnBackground = ({pageProperties}: slides_v1.Schema$Page): boolean => (pageProperties?.pageBackgroundFill?.propertyState ?? 'RENDERED') !== 'INHERIT';
     const ownBackgroundCount: number = (data.slides ?? []).filter(hasOwnBackground).length;
@@ -43,9 +43,10 @@ const setSlidesTheme = async (presentationId: string, theme: ISlidesTheme, auth:
         return slide.pageElements?.some((element: slides_v1.Schema$PageElement) => hasUnreadableText(element, getThemeColors(master, theme))) ? [i + 1] : [];
     }) : [];
     return [
-        ...(backgroundColor || textColor || secondTextColor || titleColor ? [`🎨 Background ${background}, text ${text}${titleColor ? `, titles ${titleColor}` : ''}, links ${link}`] : []),
+        ...(backgroundColor || textColor || secondTextColor || titleColor || linkColor ? [`🎨 Background ${background}, text ${text}${titleColor ? `, titles ${titleColor}` : ''}, links ${link}`] : []),
         ...(accentColors ? [`🎨 Main colours ${accentColors.join(', ')}`] : []),
         ...(titleFont || bodyFont ? [`🔤 ${[titleFont && `Titles in ${titleFont}`, bodyFont && `text in ${bodyFont}`].filter(Boolean).join(', ')}`] : []),
+        ...(boldTitles === undefined ? [] : [`🔤 Titles are ${boldTitles ? '' : 'not '}bold`]),
         ...(hardToRead.length > 0 ? [`⚠️ ${hardToRead.join(', ')} can be hard to read on the background ${background}`] : []),
         ...(unreadableSlides.length > 0 ? [`⚠️ Slide ${unreadableSlides.join(', ')}: some text has its own colour and can be hard to read now. Check with ${tools.getSlideImage}, and change it with ${tools.styleSlideText}`] : []),
         ...(ownBackgroundCount > 0 ? [`⚠️ ${ownBackgroundCount} slide(s) have their own background, which stays. Check them with ${tools.getSlideImage}, and change it with ${tools.updateSlideObject}`] : []),
@@ -66,6 +67,7 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
                 accentColors: z.array(colorSchema).min(1).max(6).optional().describe('The main colours of the brand, the most important one first. They are the theme colours for shapes and charts'),
                 linkColor: colorSchema.optional().describe('The colour of links'),
                 titleFont: z.string().min(1).optional().describe('The font of the titles, like Montserrat. Any Google font works'),
+                boldTitles: z.boolean().optional().describe('Set to true for bold titles, or to false for thin ones. Leave it out to keep them'),
                 bodyFont: z.string().min(1).optional().describe('The font of all other text of the theme'),
             },
             annotations: {destructiveHint: true},

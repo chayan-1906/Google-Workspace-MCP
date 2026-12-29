@@ -6,18 +6,31 @@ import {sendError} from "mcp-utils/utils";
 import {transport} from "../../server";
 import {tools} from "../../utils/constants";
 import {INewSlideObject} from "../../types/slides";
+import {getThemeFont} from "../../utils/slidesTheme";
 import {slideTextStyleSchema} from "../../utils/slidesText";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
+import {createObjectId, pickSlideIds} from "../../utils/slides";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
-import {createObjectId, getSlideIds, pickSlideIds} from "../../utils/slides";
 import {getNewObjectRequests, slideObjectLookSchema} from "../../utils/slidesObjects";
 
 const addSlideObjects = async (presentationId: string, slideNumber: number, newObjects: INewSlideObject[], auth: Auth.OAuth2Client): Promise<string[]> => {
     const slides = GoogleApiClientFactory.createSlidesClient(auth);
 
-    const [slideId]: string[] = pickSlideIds(await getSlideIds(slides, presentationId), [slideNumber]);
+    const {data} = await slides.presentations.get({
+        presentationId,
+        fields: 'slides(objectId,slideProperties(masterObjectId)),masters(objectId,pageElements(shape(placeholder,text)))',
+    });
+    const pages: slides_v1.Schema$Page[] = data.slides ?? [];
+    const [slideId]: string[] = pickSlideIds(pages.map(({objectId}: slides_v1.Schema$Page) => objectId ?? ''), [slideNumber]);
+    const master: slides_v1.Schema$Page | undefined = data.masters?.find(({objectId}: slides_v1.Schema$Page) => objectId === pages[slideNumber - 1].slideProperties?.masterObjectId);
+
     const objectIds: string[] = newObjects.map(({type}: INewSlideObject) => createObjectId(type));
-    const requests: slides_v1.Schema$Request[] = newObjects.flatMap((newObject: INewSlideObject, i: number) => getNewObjectRequests(newObject, objectIds[i], slideId));
+    const requests: slides_v1.Schema$Request[] = newObjects.flatMap((newObject: INewSlideObject, i: number) => getNewObjectRequests(
+        // shapes and text boxes get the font of the theme from Google, but tables always get Arial
+        newObject.type === 'table' ? {...newObject, textStyle: {fontFamily: getThemeFont(master), ...newObject.textStyle}} : newObject,
+        objectIds[i],
+        slideId,
+    ));
     await slides.presentations.batchUpdate({presentationId, requestBody: {requests}});
 
     return objectIds;
