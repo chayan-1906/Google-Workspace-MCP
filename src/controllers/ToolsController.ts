@@ -122,6 +122,7 @@ import {registerTool as updateSlideObject} from '../tools/slides/update-slide-ob
 import {registerTool as deleteSlideObjects} from '../tools/slides/delete-slide-objects';
 import {registerTool as setSlideAnimations} from '../tools/slides/set-slide-animations';
 import {registerTool as getSlideAnimations} from '../tools/slides/get-slide-animations';
+import {registerTool as batchUpdateSlides} from '../tools/slides/batch-update-slides';
 
 async function setupMcpTools(server: McpServer) {
     const start = Date.now();
@@ -245,6 +246,7 @@ async function setupMcpTools(server: McpServer) {
     deleteSlideObjects(server, getOAuthClientForUser);
     setSlideAnimations(server, getOAuthClientForUser);
     getSlideAnimations(server, getOAuthClientForUser);
+    batchUpdateSlides(server, getOAuthClientForUser);
 
     await printInConsole(transport, `All tools loaded in ${Date.now() - start}ms`);
 }
