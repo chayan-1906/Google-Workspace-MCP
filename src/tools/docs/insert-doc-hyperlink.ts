@@ -7,8 +7,8 @@ import {transport} from "../../server";
 import {tools} from "../../utils/constants";
 import {ITextMatch} from "../../types/docs";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
-import {findTextInContent, getDocTab} from "../../utils/docs";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
+import {findTextInContent, getDocTab, getWriteControl, SUGGEST_DESCRIPTION} from "../../utils/docs";
 
 const findTextInDoc = async (documentId: string, searchText: string, tabId: string | undefined, auth: Auth.OAuth2Client): Promise<ITextMatch[]> => {
     const docs = GoogleApiClientFactory.createDocsClient(auth);
@@ -18,12 +18,13 @@ const findTextInDoc = async (documentId: string, searchText: string, tabId: stri
     return findTextInContent(content, searchText, false);
 }
 
-const insertLinksInDoc = async (documentId: string, url: string, ranges: { startIndex: number; endIndex: number }[], tabId: string | undefined, auth: Auth.OAuth2Client) => {
+const insertLinksInDoc = async (documentId: string, url: string, ranges: { startIndex: number; endIndex: number }[], tabId: string | undefined, suggest: boolean, auth: Auth.OAuth2Client) => {
     const docs = GoogleApiClientFactory.createDocsClient(auth);
 
     await docs.documents.batchUpdate({
         documentId,
         requestBody: {
+            writeControl: getWriteControl(suggest),
             requests: ranges.map(({startIndex, endIndex}) => ({
                 updateTextStyle: {
                     range: {
@@ -33,13 +34,13 @@ const insertLinksInDoc = async (documentId: string, url: string, ranges: { start
                     },
                     textStyle: {
                         link: {
-                            url: url
+                            url: url,
                         }
                     },
-                    fields: 'link'
-                }
+                    fields: 'link',
+                },
             })),
-        }
+        },
     });
 }
 
@@ -55,10 +56,11 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
                 endIndex: z.number().optional().describe('The end index of the text to link (0-based, exclusive)'),
                 searchText: z.string().optional().describe('Text to search for - links ALL occurrences found'),
                 tabId: z.string().optional().describe('The ID of the tab, from get-doc-content. Leave it out to use the first tab'),
+                suggest: z.boolean().optional().default(false).describe(SUGGEST_DESCRIPTION),
             },
             annotations: {destructiveHint: true},
         },
-        async ({documentId, url, startIndex, endIndex, searchText, tabId}) => {
+        async ({documentId, url, startIndex, endIndex, searchText, tabId, suggest}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);
             if (!oauth2Client) return response;
 
@@ -77,25 +79,25 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
                         };
                     }
 
-                    await insertLinksInDoc(documentId, url, matches, tabId, oauth2Client);
+                    await insertLinksInDoc(documentId, url, matches, tabId, suggest, oauth2Client);
 
                     return {
                         content: [
                             {
                                 type: 'text',
-                                text: `${matches.length} occurrence(s) of "${searchText}" linked ✅`,
+                                text: `${matches.length} occurrence(s) of "${searchText}" linked${suggest ? ' as a suggestion' : ''} ✅`,
                             },
                         ],
                     };
                 }
 
                 if (startIndex !== undefined && endIndex !== undefined) {
-                    await insertLinksInDoc(documentId, url, [{startIndex, endIndex}], tabId, oauth2Client);
+                    await insertLinksInDoc(documentId, url, [{startIndex, endIndex}], tabId, suggest, oauth2Client);
                     return {
                         content: [
                             {
                                 type: 'text',
-                                text: `Range [${startIndex}:${endIndex}] linked ✅`,
+                                text: `Range [${startIndex}:${endIndex}] linked${suggest ? ' as a suggestion' : ''} ✅`,
                             },
                         ],
                     };

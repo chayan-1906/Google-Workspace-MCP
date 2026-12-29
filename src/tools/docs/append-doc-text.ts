@@ -5,11 +5,11 @@ import {McpServer} from "@modelcontextprotocol/sdk/server/mcp.js";
 import {sendError} from "mcp-utils/utils";
 import {transport} from "../../server";
 import {tools} from "../../utils/constants";
-import {getDocTab, getPositionedText} from "../../utils/docs";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
+import {getDocTab, getPositionedText, getWriteControl, SUGGEST_DESCRIPTION} from "../../utils/docs";
 
-const appendDocText = async (documentId: string, text: string, tabId: string | undefined, auth: Auth.OAuth2Client) => {
+const appendDocText = async (documentId: string, text: string, tabId: string | undefined, suggest: boolean, auth: Auth.OAuth2Client) => {
     const docs = GoogleApiClientFactory.createDocsClient(auth);
 
     const {content} = await getDocTab(docs, documentId, tabId);
@@ -20,6 +20,7 @@ const appendDocText = async (documentId: string, text: string, tabId: string | u
     await docs.documents.batchUpdate({
         documentId,
         requestBody: {
+            writeControl: getWriteControl(suggest),
             requests: [
                 {
                     insertText: {
@@ -44,21 +45,22 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
                 documentId: z.string().describe('The ID for the Google Docs document to modify'),
                 text: z.string().min(1).describe('The text content to append at the end. It starts on a new line automatically'),
                 tabId: z.string().optional().describe('The ID of the tab, from get-doc-content. Leave it out to use the first tab'),
+                suggest: z.boolean().optional().default(false).describe(SUGGEST_DESCRIPTION),
             },
             annotations: {destructiveHint: false},
         },
-        async ({documentId, text, tabId}) => {
+        async ({documentId, text, tabId, suggest}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);
             if (!oauth2Client) return response;
 
             try {
-                await appendDocText(documentId, text, tabId, oauth2Client);
+                await appendDocText(documentId, text, tabId, suggest, oauth2Client);
 
                 return {
                     content: [
                         {
                             type: 'text',
-                            text: `Doc *${documentId}* text appended successfully! ✅`,
+                            text: `Doc *${documentId}* text appended${suggest ? ' as a suggestion' : ' successfully'}! ✅`,
                         },
                     ],
                 };

@@ -6,9 +6,10 @@ import {sendError} from "mcp-utils/utils";
 import {transport} from "../../server";
 import {tools} from "../../utils/constants";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
+import {getWriteControl, SUGGEST_DESCRIPTION} from "../../utils/docs";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
 
-const deleteTable = async (documentId: string, tableStartIndex: number, tableEndIndex: number, tabId: string | undefined, auth: Auth.OAuth2Client) => {
+const deleteTable = async (documentId: string, tableStartIndex: number, tableEndIndex: number, tabId: string | undefined, suggest: boolean, auth: Auth.OAuth2Client) => {
     const docs = GoogleApiClientFactory.createDocsClient(auth);
 
     const range: any = {
@@ -23,6 +24,7 @@ const deleteTable = async (documentId: string, tableStartIndex: number, tableEnd
     await docs.documents.batchUpdate({
         documentId,
         requestBody: {
+            writeControl: getWriteControl(suggest),
             requests: [
                 {
                     deleteContentRange: {
@@ -44,21 +46,22 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
                 tableStartIndex: z.number().describe('The start position of the table, from get-doc-content'),
                 tableEndIndex: z.number().describe('The end position of the table, from get-doc-content'),
                 tabId: z.string().optional().describe('Tab ID if document has multiple tabs'),
+                suggest: z.boolean().optional().default(false).describe(SUGGEST_DESCRIPTION),
             },
             annotations: {destructiveHint: true},
         },
-        async ({documentId, tableStartIndex, tableEndIndex, tabId}) => {
+        async ({documentId, tableStartIndex, tableEndIndex, tabId, suggest}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);
             if (!oauth2Client) return response;
 
             try {
-                await deleteTable(documentId, tableStartIndex, tableEndIndex, tabId, oauth2Client);
+                await deleteTable(documentId, tableStartIndex, tableEndIndex, tabId, suggest, oauth2Client);
 
                 return {
                     content: [
                         {
                             type: 'text',
-                            text: `Table deleted successfully! ✅\n\n📄 Document: \`${documentId}\`\n📍 Removed Range: ${tableStartIndex}-${tableEndIndex}${tabId ? `\n📑 Tab: ${tabId}` : ''}`,
+                            text: `Table deleted${suggest ? ' as a suggestion' : ' successfully'}! ✅\n\n📄 Document: \`${documentId}\`\n📍 Removed Range: ${tableStartIndex}-${tableEndIndex}${tabId ? `\n📑 Tab: ${tabId}` : ''}`,
                         },
                     ],
                 };

@@ -4,12 +4,12 @@ import {OAuth2Client} from 'googleapis-common';
 import {McpServer} from "@modelcontextprotocol/sdk/server/mcp.js";
 import {sendError} from "mcp-utils/utils";
 import {transport} from "../../server";
-import {getDocTab} from "../../utils/docs";
 import {tools} from "../../utils/constants";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
+import {getDocTab, getWriteControl, SUGGEST_DESCRIPTION} from "../../utils/docs";
 
-const updateTable = async (documentId: string, tableStartIndex: number, operation: string, rowIndex: number | undefined, columnIndex: number | undefined, cellContent: string | undefined, insertCount: number | undefined, tabId: string | undefined, auth: Auth.OAuth2Client) => {
+const updateTable = async (documentId: string, tableStartIndex: number, operation: string, rowIndex: number | undefined, columnIndex: number | undefined, cellContent: string | undefined, insertCount: number | undefined, tabId: string | undefined, suggest: boolean, auth: Auth.OAuth2Client) => {
     const docs = GoogleApiClientFactory.createDocsClient(auth);
 
     const requests: any[] = [];
@@ -170,6 +170,7 @@ const updateTable = async (documentId: string, tableStartIndex: number, operatio
     await docs.documents.batchUpdate({
         documentId,
         requestBody: {
+            writeControl: getWriteControl(suggest),
             requests: requests,
         },
     });
@@ -189,15 +190,16 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
                 cellContent: z.string().optional().describe('New content for the cell (required for updateCell operation)'),
                 insertCount: z.number().min(1).optional().describe('Number of rows/columns to insert or delete (required for insert/delete operations, default: 1)'),
                 tabId: z.string().optional().describe('Tab ID if document has multiple tabs'),
+                suggest: z.boolean().optional().default(false).describe(SUGGEST_DESCRIPTION),
             },
             annotations: {destructiveHint: true},
         },
-        async ({documentId, tableStartIndex, operation, rowIndex, columnIndex, cellContent, insertCount, tabId}) => {
+        async ({documentId, tableStartIndex, operation, rowIndex, columnIndex, cellContent, insertCount, tabId, suggest}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);
             if (!oauth2Client) return response;
 
             try {
-                await updateTable(documentId, tableStartIndex, operation, rowIndex, columnIndex, cellContent, insertCount || 1, tabId, oauth2Client);
+                await updateTable(documentId, tableStartIndex, operation, rowIndex, columnIndex, cellContent, insertCount || 1, tabId, suggest, oauth2Client);
 
                 let operationDesc = '';
                 if (operation === 'insertRows') {
@@ -216,7 +218,7 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
                     content: [
                         {
                             type: 'text',
-                            text: `Table updated successfully! ✅\n\n📄 Document: \`${documentId}\`\n📍 Table Start: ${tableStartIndex}\n🔧 Operation: ${operationDesc}${tabId ? `\n📑 Tab: ${tabId}` : ''}`,
+                            text: `Table updated${suggest ? ' as a suggestion' : ' successfully'}! ✅\n\n📄 Document: \`${documentId}\`\n📍 Table Start: ${tableStartIndex}\n🔧 Operation: ${operationDesc}${tabId ? `\n📑 Tab: ${tabId}` : ''}`,
                         },
                     ],
                 };

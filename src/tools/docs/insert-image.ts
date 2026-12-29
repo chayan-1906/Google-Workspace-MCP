@@ -6,9 +6,10 @@ import {sendError} from "mcp-utils/utils";
 import {transport} from "../../server";
 import {tools} from "../../utils/constants";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
+import {getWriteControl, SUGGEST_DESCRIPTION} from "../../utils/docs";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
 
-const insertImage = async (documentId: string, index: number, imageUri: string, width: number | undefined, height: number | undefined, tabId: string | undefined, auth: Auth.OAuth2Client) => {
+const insertImage = async (documentId: string, index: number, imageUri: string, width: number | undefined, height: number | undefined, tabId: string | undefined, suggest: boolean, auth: Auth.OAuth2Client) => {
     const docs = GoogleApiClientFactory.createDocsClient(auth);
 
     const location: any = {
@@ -50,6 +51,7 @@ const insertImage = async (documentId: string, index: number, imageUri: string, 
     await docs.documents.batchUpdate({
         documentId,
         requestBody: {
+            writeControl: getWriteControl(suggest),
             requests: [imageRequest],
         },
     });
@@ -67,15 +69,16 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
                 width: z.number().positive().optional().describe('Optional width of the image in points (PT). If not specified, uses image natural width'),
                 height: z.number().positive().optional().describe('Optional height of the image in points (PT). If not specified, uses image natural height'),
                 tabId: z.string().optional().describe('Tab ID if document has multiple tabs'),
+                suggest: z.boolean().optional().default(false).describe(SUGGEST_DESCRIPTION),
             },
             annotations: {destructiveHint: false},
         },
-        async ({documentId, index, imageUri, width, height, tabId}) => {
+        async ({documentId, index, imageUri, width, height, tabId, suggest}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);
             if (!oauth2Client) return response;
 
             try {
-                await insertImage(documentId, index, imageUri, width, height, tabId, oauth2Client);
+                await insertImage(documentId, index, imageUri, width, height, tabId, suggest, oauth2Client);
 
                 const dimensions = (width || height)
                     ? `\n📏 Dimensions: ${width ? `${width}pt width` : ''}${width && height ? ' × ' : ''}${height ? `${height}pt height` : ''}`
@@ -85,7 +88,7 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
                     content: [
                         {
                             type: 'text',
-                            text: `Image inserted successfully! ✅\n\n📄 Document: \`${documentId}\`\n📍 Position: ${index}\n🖼️  Image URI: ${imageUri.substring(0, 100)}${imageUri.length > 100 ? '...' : ''}${dimensions}${tabId ? `\n📑 Tab: ${tabId}` : ''}`,
+                            text: `Image inserted${suggest ? ' as a suggestion' : ' successfully'}! ✅\n\n📄 Document: \`${documentId}\`\n📍 Position: ${index}\n🖼️  Image URI: ${imageUri.substring(0, 100)}${imageUri.length > 100 ? '...' : ''}${dimensions}${tabId ? `\n📑 Tab: ${tabId}` : ''}`,
                         },
                     ],
                 };

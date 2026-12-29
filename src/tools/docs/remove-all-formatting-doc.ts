@@ -6,9 +6,10 @@ import {sendError} from "mcp-utils/utils";
 import {transport} from "../../server";
 import {tools} from "../../utils/constants";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
+import {getWriteControl, SUGGEST_DESCRIPTION} from "../../utils/docs";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
 
-const removeAllFormattingDoc = async (documentId: string, startIndex: number, endIndex: number, auth: Auth.OAuth2Client, tabId?: string) => {
+const removeAllFormattingDoc = async (documentId: string, startIndex: number, endIndex: number, suggest: boolean, auth: Auth.OAuth2Client, tabId?: string) => {
     const docs = GoogleApiClientFactory.createDocsClient(auth);
 
     const requests: any[] = [];
@@ -44,6 +45,7 @@ const removeAllFormattingDoc = async (documentId: string, startIndex: number, en
     await docs.documents.batchUpdate({
         documentId,
         requestBody: {
+            writeControl: getWriteControl(suggest),
             requests,
         },
     });
@@ -59,21 +61,22 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
                 startIndex: z.number().describe('Start index of text range (0-based, inclusive)'),
                 endIndex: z.number().describe('End index of text range (0-based, exclusive)'),
                 tabId: z.string().optional().describe('Tab ID if document has multiple tabs'),
+                suggest: z.boolean().optional().default(false).describe(SUGGEST_DESCRIPTION),
             },
             annotations: {destructiveHint: true},
         },
-        async ({documentId, startIndex, endIndex, tabId}) => {
+        async ({documentId, startIndex, endIndex, tabId, suggest}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);
             if (!oauth2Client) return response;
 
             try {
-                await removeAllFormattingDoc(documentId, startIndex, endIndex, oauth2Client, tabId);
+                await removeAllFormattingDoc(documentId, startIndex, endIndex, suggest, oauth2Client, tabId);
 
                 return {
                     content: [
                         {
                             type: 'text',
-                            text: `All formatting removed successfully! ✅`,
+                            text: `All formatting removed${suggest ? ' as a suggestion' : ' successfully'}! ✅`,
                         },
                     ],
                 };

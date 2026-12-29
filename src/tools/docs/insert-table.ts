@@ -6,9 +6,10 @@ import {sendError} from "mcp-utils/utils";
 import {transport} from "../../server";
 import {tools} from "../../utils/constants";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
+import {getWriteControl, SUGGEST_DESCRIPTION} from "../../utils/docs";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
 
-const insertTable = async (documentId: string, index: number, rows: number, columns: number, data: string[][], tabId: string | undefined, auth: Auth.OAuth2Client) => {
+const insertTable = async (documentId: string, index: number, rows: number, columns: number, data: string[][], tabId: string | undefined, suggest: boolean, auth: Auth.OAuth2Client) => {
     const docs = GoogleApiClientFactory.createDocsClient(auth);
 
     const location: any = {
@@ -30,6 +31,7 @@ const insertTable = async (documentId: string, index: number, rows: number, colu
     await docs.documents.batchUpdate({
         documentId,
         requestBody: {
+            writeControl: getWriteControl(suggest),
             requests: [
                 {
                     insertTable: {
@@ -57,10 +59,11 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
                 rows: z.number().min(1).max(20).optional().describe('Number of rows for an empty table (1-20)'),
                 columns: z.number().min(1).max(20).optional().describe('Number of columns for an empty table (1-20)'),
                 tabId: z.string().optional().describe('Tab ID if document has multiple tabs'),
+                suggest: z.boolean().optional().default(false).describe(SUGGEST_DESCRIPTION),
             },
             annotations: {destructiveHint: false},
         },
-        async ({documentId, index, data = [], rows: emptyRows = 0, columns: emptyColumns = 0, tabId}) => {
+        async ({documentId, index, data = [], rows: emptyRows = 0, columns: emptyColumns = 0, tabId, suggest}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);
             if (!oauth2Client) return response;
 
@@ -70,13 +73,13 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
                 const columns: number = Math.max(emptyColumns, ...data.map((row: string[]) => row.length));
                 if (!rows || !columns) throw new Error('Give either data, or rows and columns');
 
-                await insertTable(documentId, index, rows, columns, data, tabId, oauth2Client);
+                await insertTable(documentId, index, rows, columns, data, tabId, suggest, oauth2Client);
 
                 return {
                     content: [
                         {
                             type: 'text',
-                            text: `Table inserted successfully! ✅\n\n📄 Document: \`${documentId}\`\n📍 Position: ${index}\n📊 Size: ${rows} rows × ${columns} columns${tabId ? `\n📑 Tab: ${tabId}` : ''}`,
+                            text: `Table inserted${suggest ? ' as a suggestion' : ' successfully'}! ✅\n\n📄 Document: \`${documentId}\`\n📍 Position: ${index}\n📊 Size: ${rows} rows × ${columns} columns${tabId ? `\n📑 Tab: ${tabId}` : ''}`,
                         },
                     ],
                 };

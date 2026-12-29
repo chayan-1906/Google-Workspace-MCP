@@ -7,8 +7,8 @@ import {transport} from "../../server";
 import {tools} from "../../utils/constants";
 import {ITextMatch} from "../../types/docs";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
-import {getDocTab, getParagraphElements} from "../../utils/docs";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
+import {getDocTab, getParagraphElements, getWriteControl, SUGGEST_DESCRIPTION} from "../../utils/docs";
 
 const findLinksInContent = (content: any[]): ITextMatch[] => getParagraphElements(content).flatMap((element: any) => {
     const links: (ITextMatch & { target: string })[] = [];
@@ -32,7 +32,7 @@ const findLinksInContent = (content: any[]): ITextMatch[] => getParagraphElement
     return links;
 });
 
-const removeDocHyperlinks = async (documentId: string, auth: Auth.OAuth2Client, searchText?: string, occurrence?: number, tabId?: string) => {
+const removeDocHyperlinks = async (documentId: string, suggest: boolean, auth: Auth.OAuth2Client, searchText?: string, occurrence?: number, tabId?: string) => {
     const docs = GoogleApiClientFactory.createDocsClient(auth);
 
     const {content} = await getDocTab(docs, documentId, tabId);
@@ -55,6 +55,7 @@ const removeDocHyperlinks = async (documentId: string, auth: Auth.OAuth2Client, 
     await docs.documents.batchUpdate({
         documentId,
         requestBody: {
+            writeControl: getWriteControl(suggest),
             requests: linksToRemove.map((link: ITextMatch) => ({
                 updateTextStyle: {
                     range: {
@@ -91,10 +92,11 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
                 removeAll: z.boolean().optional().default(false).describe('Set to true to remove all hyperlinks in the tab. Required if searchText is not provided.'),
                 occurrence: z.number().min(1).optional().describe('Optional: Which occurrence of the searchText to remove (1-based). If not provided, removes all occurrences of searchText.'),
                 tabId: z.string().optional().describe('The ID of the tab, from get-doc-content. Leave it out to use the first tab'),
+                suggest: z.boolean().optional().default(false).describe(SUGGEST_DESCRIPTION),
             },
             annotations: {destructiveHint: true},
         },
-        async ({documentId, searchText, removeAll, occurrence, tabId}) => {
+        async ({documentId, searchText, removeAll, occurrence, tabId, suggest}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);
             if (!oauth2Client) return response;
 
@@ -123,7 +125,7 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
             }
 
             try {
-                const result = await removeDocHyperlinks(documentId, oauth2Client, searchText, occurrence, tabId);
+                const result = await removeDocHyperlinks(documentId, suggest, oauth2Client, searchText, occurrence, tabId);
 
                 const linksList = result.links.map((link, index) =>
                     `${index + 1}. "${link.text}" (position ${link.startIndex}-${link.endIndex})`
@@ -142,7 +144,7 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
                     content: [
                         {
                             type: 'text',
-                            text: `Doc *${documentId}* hyperlinks removed successfully! ✅\n\n🔗 ${actionDescription} removed: ${result.removedCount}\n\nRemoved links:\n${linksList}`,
+                            text: `Doc *${documentId}* hyperlinks removed${suggest ? ' as a suggestion' : ' successfully'}! ✅\n\n🔗 ${actionDescription} removed: ${result.removedCount}\n\nRemoved links:\n${linksList}`,
                         },
                     ],
                 };

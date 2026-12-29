@@ -6,9 +6,10 @@ import {sendError} from "mcp-utils/utils";
 import {transport} from "../../server";
 import {tools} from "../../utils/constants";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
+import {getWriteControl, SUGGEST_DESCRIPTION} from "../../utils/docs";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
 
-const applyTextStyle = async (documentId: string, startIndex: number, endIndex: number, textStyle: any, tabId: string | undefined, auth: Auth.OAuth2Client) => {
+const applyTextStyle = async (documentId: string, startIndex: number, endIndex: number, textStyle: any, tabId: string | undefined, suggest: boolean, auth: Auth.OAuth2Client) => {
     const docs = GoogleApiClientFactory.createDocsClient(auth);
 
     const range: any = {
@@ -31,6 +32,7 @@ const applyTextStyle = async (documentId: string, startIndex: number, endIndex: 
     await docs.documents.batchUpdate({
         documentId: documentId,
         requestBody: {
+            writeControl: getWriteControl(suggest),
             requests: [request],
         },
     });
@@ -82,15 +84,16 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
                     smallCaps: z.boolean().optional().describe('Small caps formatting'),
                 }).describe('Text style properties to apply'),
                 tabId: z.string().optional().describe('Tab ID if document has multiple tabs'),
+                suggest: z.boolean().optional().default(false).describe(SUGGEST_DESCRIPTION),
             },
             annotations: {destructiveHint: true},
         },
-        async ({documentId, startIndex, endIndex, textStyle, tabId}) => {
+        async ({documentId, startIndex, endIndex, textStyle, tabId, suggest}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);
             if (!oauth2Client) return response;
 
             try {
-                await applyTextStyle(documentId, startIndex, endIndex, textStyle, tabId, oauth2Client);
+                await applyTextStyle(documentId, startIndex, endIndex, textStyle, tabId, suggest, oauth2Client);
 
                 const appliedStyles = Object.keys(textStyle).join(', ');
 
@@ -98,7 +101,7 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
                     content: [
                         {
                             type: 'text',
-                            text: `Text style applied successfully! ✅\n\n📄 Document: \`${documentId}\`\n📍 Range: ${startIndex}-${endIndex}\n🎨 Styles: ${appliedStyles}${tabId ? `\n📑 Tab: ${tabId}` : ''}`,
+                            text: `Text style applied${suggest ? ' as a suggestion' : ' successfully'}! ✅\n\n📄 Document: \`${documentId}\`\n📍 Range: ${startIndex}-${endIndex}\n🎨 Styles: ${appliedStyles}${tabId ? `\n📑 Tab: ${tabId}` : ''}`,
                         },
                     ],
                 };

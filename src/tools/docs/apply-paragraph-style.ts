@@ -6,9 +6,10 @@ import {sendError} from "mcp-utils/utils";
 import {transport} from "../../server";
 import {tools} from "../../utils/constants";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
+import {getWriteControl, SUGGEST_DESCRIPTION} from "../../utils/docs";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
 
-const applyParagraphStyle = async (documentId: string, startIndex: number, endIndex: number, paragraphStyle: any, tabId: string | undefined, auth: Auth.OAuth2Client) => {
+const applyParagraphStyle = async (documentId: string, startIndex: number, endIndex: number, paragraphStyle: any, tabId: string | undefined, suggest: boolean, auth: Auth.OAuth2Client) => {
     const docs = GoogleApiClientFactory.createDocsClient(auth);
 
     const range: any = {
@@ -31,6 +32,7 @@ const applyParagraphStyle = async (documentId: string, startIndex: number, endIn
     await docs.documents.batchUpdate({
         documentId: documentId,
         requestBody: {
+            writeControl: getWriteControl(suggest),
             requests: [request],
         },
     });
@@ -85,15 +87,16 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
                     direction: z.enum(['LEFT_TO_RIGHT', 'RIGHT_TO_LEFT']).optional().describe('Text direction'),
                 }).describe('Paragraph style properties to apply'),
                 tabId: z.string().optional().describe('Tab ID if document has multiple tabs'),
+                suggest: z.boolean().optional().default(false).describe(SUGGEST_DESCRIPTION),
             },
             annotations: {destructiveHint: true},
         },
-        async ({documentId, startIndex, endIndex, paragraphStyle, tabId}) => {
+        async ({documentId, startIndex, endIndex, paragraphStyle, tabId, suggest}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);
             if (!oauth2Client) return response;
 
             try {
-                await applyParagraphStyle(documentId, startIndex, endIndex, paragraphStyle, tabId, oauth2Client);
+                await applyParagraphStyle(documentId, startIndex, endIndex, paragraphStyle, tabId, suggest, oauth2Client);
 
                 const appliedStyles = Object.keys(paragraphStyle).join(', ');
 
@@ -101,7 +104,7 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
                     content: [
                         {
                             type: 'text',
-                            text: `Paragraph style applied successfully! ✅\n\n📄 Document: \`${documentId}\`\n📍 Range: ${startIndex}-${endIndex}\n🎨 Styles: ${appliedStyles}${tabId ? `\n📑 Tab: ${tabId}` : ''}`,
+                            text: `Paragraph style applied${suggest ? ' as a suggestion' : ' successfully'}! ✅\n\n📄 Document: \`${documentId}\`\n📍 Range: ${startIndex}-${endIndex}\n🎨 Styles: ${appliedStyles}${tabId ? `\n📑 Tab: ${tabId}` : ''}`,
                         },
                     ],
                 };
