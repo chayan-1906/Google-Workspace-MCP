@@ -118,6 +118,10 @@ const tools = {
     createPresentation: 'create-presentation',
     getPresentationContent: 'get-presentation-content',
     getSlideImage: 'get-slide-image',
+    addSlides: 'add-slides',
+    duplicateSlide: 'duplicate-slide',
+    moveSlides: 'move-slides',
+    deleteSlides: 'delete-slides',
 }
 
 const constants = {

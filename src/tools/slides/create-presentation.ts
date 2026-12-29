@@ -8,7 +8,7 @@ import {INewSlide} from "../../types/slides";
 import {tools} from "../../utils/constants";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
-import {addSpeakerNotes, createSlideId, getNewSlideRequests} from "../../utils/slides";
+import {addSpeakerNotes, createSlideId, getNewSlideRequests, newSlideSchema} from "../../utils/slides";
 
 const createPresentation = async (name: string, newSlides: INewSlide[], parentFolderId: string | undefined, auth: Auth.OAuth2Client) => {
     const drive = GoogleApiClientFactory.createDriveClient(auth);
@@ -48,14 +48,7 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
             inputSchema: {
                 name: z.string().min(1).describe('The name of the new presentation'),
                 parentFolderId: z.string().optional().describe('Optional parent folder ID to create the presentation inside'),
-                slides: z.array(z.object({
-                    layout: z.enum(['title', 'section', 'content', 'two-columns', 'title-only', 'big-number', 'blank']).optional().describe('title is for the first slide, with the body as the subtitle. section has only a big title, big-number has a number as the title and a text under it. Leave it out to choose the layout by the given text'),
-                    title: z.string().optional().describe('The title of the slide'),
-                    body: z.string().optional().describe('The text of the slide. Each line is one point of the list, and a line that starts with two spaces is a point inside the one above it. About 6 short lines fit on a slide'),
-                    secondBody: z.string().optional().describe('The text of the right column, only for two-columns'),
-                    bullets: z.boolean().optional().default(true).describe('Set to false to show the body as normal text instead of a list'),
-                    notes: z.string().optional().describe('The speaker notes, which only the speaker sees'),
-                })).optional().default([]).describe('The slides in order. Leave it out for an empty presentation'),
+                slides: z.array(newSlideSchema).optional().default([]).describe('The slides in order. Leave it out for an empty presentation'),
             },
             annotations: {destructiveHint: false},
         },

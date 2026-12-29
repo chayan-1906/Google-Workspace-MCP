@@ -110,6 +110,10 @@ import {registerTool as resolveDocSuggestions} from '../tools/docs/resolve-doc-s
 import {registerTool as createPresentation} from '../tools/slides/create-presentation';
 import {registerTool as getPresentationContent} from '../tools/slides/get-presentation-content';
 import {registerTool as getSlideImage} from '../tools/slides/get-slide-image';
+import {registerTool as addSlides} from '../tools/slides/add-slides';
+import {registerTool as duplicateSlide} from '../tools/slides/duplicate-slide';
+import {registerTool as moveSlides} from '../tools/slides/move-slides';
+import {registerTool as deleteSlides} from '../tools/slides/delete-slides';
 
 async function setupMcpTools(server: McpServer) {
     const start = Date.now();
@@ -221,6 +225,10 @@ async function setupMcpTools(server: McpServer) {
     createPresentation(server, getOAuthClientForUser);
     getPresentationContent(server, getOAuthClientForUser);
     getSlideImage(server, getOAuthClientForUser);
+    addSlides(server, getOAuthClientForUser);
+    duplicateSlide(server, getOAuthClientForUser);
+    moveSlides(server, getOAuthClientForUser);
+    deleteSlides(server, getOAuthClientForUser);
 
     await printInConsole(transport, `All tools loaded in ${Date.now() - start}ms`);
 }

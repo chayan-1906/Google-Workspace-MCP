@@ -1,3 +1,4 @@
+import {z} from "zod";
 import {randomUUID} from "crypto";
 import type {slides_v1} from "googleapis";
 import {INewSlide, IPointTransform, ISlideLayout, SlideLayout} from "../types/slides";
@@ -31,8 +32,18 @@ const getTextRequests = (objectId: string, text: string | undefined, hasBullets:
     ];
 }
 
-// all requests for one new slide. the slide gets the given ID, so that its notes can be added later
-const getNewSlideRequests = (slide: INewSlide, slideId: string): slides_v1.Schema$Request[] => {
+// create-presentation and add-slides take new slides in the same way
+const newSlideSchema = z.object({
+    layout: z.enum(['title', 'section', 'content', 'two-columns', 'title-only', 'big-number', 'blank']).optional().describe('title is for the first slide, with the body as the subtitle. section has only a big title, big-number has a number as the title and a text under it. Leave it out to choose the layout by the given text'),
+    title: z.string().optional().describe('The title of the slide'),
+    body: z.string().optional().describe('The text of the slide. Each line is one point of the list, and a line that starts with two spaces is a point inside the one above it. About 6 short lines fit on a slide'),
+    secondBody: z.string().optional().describe('The text of the right column, only for two-columns'),
+    bullets: z.boolean().optional().default(true).describe('Set to false to show the body as normal text instead of a list'),
+    notes: z.string().optional().describe('The speaker notes, which only the speaker sees'),
+});
+
+// all requests for one new slide. the slide gets the given ID, so that its notes can be added later. without an index it goes to the end
+const getNewSlideRequests = (slide: INewSlide, slideId: string, insertionIndex?: number): slides_v1.Schema$Request[] => {
     const layoutName: SlideLayout = getLayoutName(slide);
     const layout: ISlideLayout = SLIDE_LAYOUTS[layoutName];
     const {title, body, secondBody, bullets} = slide;
@@ -46,6 +57,7 @@ const getNewSlideRequests = (slide: INewSlide, slideId: string): slides_v1.Schem
         {
             createSlide: {
                 objectId: slideId,
+                insertionIndex,
                 slideLayoutReference: {predefinedLayout: layout.predefinedLayout},
                 placeholderIdMappings: [
                     ...(layout.title ? [{layoutPlaceholder: {type: layout.title, index: 0}, objectId: `${slideId}_title`}] : []),
@@ -83,6 +95,20 @@ const addSpeakerNotes = async (slides: slides_v1.Slides, presentationId: string,
             })),
         },
     });
+}
+
+// the IDs of all slides in order, so the ID of slide 3 is at index 2
+const getSlideIds = async (slides: slides_v1.Slides, presentationId: string): Promise<string[]> => {
+    const {data} = await slides.presentations.get({presentationId, fields: 'slides(objectId)'});
+    return (data.slides ?? []).map(({objectId}: slides_v1.Schema$Page) => objectId ?? '');
+}
+
+// people say "slide 3", but Google needs its ID. the result has the order of the presentation and no slide twice
+const pickSlideIds = (slideIds: string[], slideNumbers: number[]): string[] => {
+    const wrongNumber: number | undefined = slideNumbers.find((slideNumber: number) => slideNumber < 1 || slideNumber > slideIds.length);
+    if (wrongNumber !== undefined) throw new Error(`There is no slide ${wrongNumber}, the presentation has ${slideIds.length} slide(s)`);
+
+    return slideIds.filter((_: string, i: number) => slideNumbers.includes(i + 1));
 }
 
 // Google gives most sizes in EMU, and 12700 EMU are one point
@@ -172,4 +198,4 @@ const getElementText = (element: slides_v1.Schema$PageElement, showPositions: bo
     return text ? `${head}\n${text.replace(/^/gm, '  ')}` : head;
 }
 
-export {getNewSlideRequests, createSlideId, addSpeakerNotes, toPoints, getSlideText, getElementText};
+export {newSlideSchema, getNewSlideRequests, createSlideId, addSpeakerNotes, getSlideIds, pickSlideIds, toPoints, getSlideText, getElementText};
