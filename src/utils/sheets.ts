@@ -100,8 +100,9 @@ const parseDimensionRange = (range: string, tabs: ISheetTab[]): sheets_v4.Schema
 }
 
 const parseCell = (cell: string, tabs: ISheetTab[]): sheets_v4.Schema$GridCoordinate => {
-    const {sheetId, startRowIndex, startColumnIndex} = parseRange(cell, tabs);
-    if (startRowIndex === undefined || startColumnIndex === undefined) {
+    const {sheetId, startRowIndex, endRowIndex, startColumnIndex, endColumnIndex} = parseRange(cell, tabs);
+    // whole rows, whole columns and the whole tab have no row or no column
+    if (typeof startRowIndex !== 'number' || typeof startColumnIndex !== 'number' || endRowIndex !== startRowIndex + 1 || endColumnIndex !== startColumnIndex + 1) {
         throw new Error(`"${cell}" must be one cell, like Sheet1!B4`);
     }
 
@@ -180,4 +181,4 @@ const copyTabProtection = async (sheets: sheets_v4.Sheets, source: ISheetTabPlac
     }
 }
 
-export {getColumnLetter, getSheetTabs, parseRange, formatRange, parseRequest, copyTabProtection};
+export {getColumnLetter, getSheetTabs, parseRange, parseCell, formatRange, parseRequest, copyTabProtection};

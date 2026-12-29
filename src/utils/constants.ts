@@ -16,6 +16,12 @@ const tools = {
     updateDriveFile: 'update-drive-file',
     listFileVersions: 'list-file-versions',
     listSharedDrives: 'list-shared-drives',
+
+    listComments: 'list-comments',
+    addComment: 'add-comment',
+    replyToComment: 'reply-to-comment',
+    deleteComment: 'delete-comment',
+
     getDriveFileMetadata: 'get-drive-file-metadata',
     getDriveFilePermissions: 'get-drive-file-permissions',
     updateDriveFilePermissions: 'update-drive-file-permissions',
@@ -107,9 +113,6 @@ const tools = {
     insertPageBreak: 'insert-page-break',
     setDocHeaderFooter: 'set-doc-header-footer',
     resolveDocSuggestions: 'resolve-doc-suggestions',
-    // addCommentDoc: 'add-comment-doc',
-    // deleteCommentDoc: 'delete-comment-doc',
-    // listCommentsDoc: 'list-comments-doc',
 }
 
 const constants = {

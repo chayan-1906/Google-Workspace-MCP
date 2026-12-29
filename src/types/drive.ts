@@ -39,6 +39,14 @@ export interface IDriveFileUpdate {
     lockReason?: string;
 }
 
+// add-comment:: words in a Google Doc, or a cell in a Google Sheet. without both the comment is on the whole file
+export interface ICommentPlace {
+    searchText?: string;
+    occurrence: number;
+    tabId?: string;
+    cell?: string;
+}
+
 // copy-drive-folder:: everything inside a folder
 export interface IFolderTree {
     files: { id: string; name: string }[];
