@@ -21,19 +21,13 @@
 
 Google Workspace MCP Server connects Claude Desktop, Claude Code and other AI apps to your Google account through the [Model Context Protocol](https://modelcontextprotocol.io/) (MCP). You ask in normal words, and the AI reads, writes and designs your real Google files.
 
-> *"Make a 10-slide deck about our summer tour in our brand colours, with the numbers from my Budget sheet, and let the points come in one by one."*
+> *"Read the PDF of the offer, put the prices into my Budget sheet, and make a short presentation about it."*
 
 ## Why this one?
 
-### 🎨 Your brand colours, on every slide
-
-Give the AI your hex codes and fonts, and the **whole presentation** changes: background, titles, text, links and shapes. New slides take the same look by themselves. If a text could not be read on the new background, it gets a colour that can.
-
-> *"Use my brand colours: background #09090B, titles #FF7B00, font Montserrat."*
-
 ### 🎬 Google Slides: real animations
 
-Google's Slides API has no animations at all. This server can make them anyway: fade, fly, zoom and spin, on a click or by themselves, line by line, and with slide transitions. New slides use the layouts, fonts and logo that your presentation already has, also when it came from PowerPoint.
+Google's Slides API has no animations at all. This server can make them anyway: fade, fly, zoom and spin, on a click or by themselves, line by line, and with slide transitions. It can also set the colours and fonts of a whole presentation, and new slides use the theme that your presentation already has.
 
 ### ✍️ Google Docs: suggestions instead of surprises
 
@@ -130,8 +124,8 @@ I test it with Claude Desktop and Claude Code.
 **Google Slides**
 
 - *"Make a presentation from this Google Doc, with speaker notes."*
-- *"Give this deck our brand colours and the font Inter."*
-- *"Let the points on slide 3 come in one by one."*
+- *"Let the points on slide 3 come in one by one, and fade to the next slide."*
+- *"Give this presentation a dark blue background and the font Inter."*
 - *"Add the chart from my Sales sheet to slide 5."*
 
 **Google Docs**
@@ -152,15 +146,17 @@ I test it with Claude Desktop and Claude Code.
 - *"Find all files that Anna shared with me about the website."*
 - *"What changed in this Doc since the last version?"*
 
-### Tip: one template for all your presentations
+## Tips
 
-Build your theme once and use it again and again:
+**📁 Google Drive: ask about a file without opening it.** The AI can read PDF, Word, Excel and PowerPoint files, also in shared drives. For example: *"Compare the two offers in the folder 'New Office'."*
 
-1. *"Make a presentation called 'My Template' with these brand colours: …"*
-2. For each new deck: *"Copy 'My Template' and make a presentation about …"*
-3. Tell your AI app about it once, for example in `CLAUDE.md` or in the instructions of a Claude project: *"For presentations, always copy the Google Slides deck with the ID … and never change the original."*
+**✍️ Google Docs: get suggestions instead of direct changes.** Add "as suggestions" to your prompt. Then nothing changes until you accept it.
 
-This also works with every theme from the Themes panel of Google Slides: choose it by hand in the template, and all copies have it.
+**📊 Google Sheets: protect your formulas.** Each protected range can have its own editors. For example: *"Column B is for Anna and column C is for Tom. Protect them for each other."*
+
+**🎬 Google Slides: use one template for all presentations.** Set your colours and fonts once in a presentation called "My Template". Then ask: *"Copy 'My Template' and make a presentation about our new product, and let the points come in one by one."* This also works with every theme from the Themes panel of Google Slides, if you choose it by hand in the template.
+
+**💬 Comments: let the AI answer them.** For example: *"Answer the comments that you can answer, and resolve the ones that are done."*
 
 ## All 115 tools
 
@@ -186,7 +182,7 @@ Every tool tells the AI app whether it only reads or also changes something, so 
 | `add-slide-objects` | Adds text boxes, shapes, images, tables, lines, YouTube videos and charts from a Google Sheet |
 | `update-slide-object` | Moves, resizes and recolours an object, or changes the background of a slide |
 | `delete-slide-objects` | Deletes objects from a slide |
-| `set-slides-theme` | Gives the whole presentation your brand colours and fonts |
+| `set-slides-theme` | Sets the colours and fonts of the whole presentation |
 | `set-slide-animations` | Adds animations and slide transitions |
 | `get-slide-animations` | Lists the animations and transitions |
 | `batch-update-slides` | Makes many changes in one call: groups, table rows, alt text and more |
@@ -345,7 +341,7 @@ Yes, with this server. The tool saves the presentation again with the animations
 
 ### Can it use a theme from the Themes panel of Google Slides?
 
-Not directly, because Google's API has nothing for it. Choose the theme once by hand in a [template](#tip-one-template-for-all-your-presentations) and let the AI copy that.
+Not directly, because Google's API has nothing for it. Choose the theme once by hand in a [template](#tips) and let the AI copy that.
 
 ### Why does Google say that it hasn't verified this app?
 
