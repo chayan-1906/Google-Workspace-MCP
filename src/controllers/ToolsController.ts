@@ -98,6 +98,7 @@ import {registerTool as deleteTable} from '../tools/docs/delete-table';
 import {registerTool as insertImage} from '../tools/docs/insert-image';
 import {registerTool as insertPageBreak} from '../tools/docs/insert-page-break';
 import {registerTool as setDocHeaderFooter} from '../tools/docs/set-doc-header-footer';
+import {registerTool as resolveDocSuggestions} from '../tools/docs/resolve-doc-suggestions';
 
 async function setupMcpTools(server: McpServer) {
     const start = Date.now();
@@ -197,6 +198,7 @@ async function setupMcpTools(server: McpServer) {
     insertImage(server, getOAuthClientForUser);
     insertPageBreak(server, getOAuthClientForUser);
     setDocHeaderFooter(server, getOAuthClientForUser);
+    resolveDocSuggestions(server, getOAuthClientForUser);
 
     await printInConsole(transport, `All tools loaded in ${Date.now() - start}ms`);
 }

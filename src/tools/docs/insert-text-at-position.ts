@@ -6,14 +6,16 @@ import {sendError} from "mcp-utils/utils";
 import {transport} from "../../server";
 import {tools} from "../../utils/constants";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
+import {getWriteControl, SUGGEST_DESCRIPTION} from "../../utils/docs";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
 
-const insertTextAtPosition = async (documentId: string, insertIndex: number, textToInsert: string, tabId: string | undefined, auth: Auth.OAuth2Client) => {
+const insertTextAtPosition = async (documentId: string, insertIndex: number, textToInsert: string, tabId: string | undefined, suggest: boolean, auth: Auth.OAuth2Client) => {
     const docs = GoogleApiClientFactory.createDocsClient(auth);
 
     await docs.documents.batchUpdate({
         documentId,
         requestBody: {
+            writeControl: getWriteControl(suggest),
             requests: [
                 {
                     insertText: {
@@ -36,21 +38,22 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
                 insertIndex: z.number().min(1).describe('The index where the text will be inserted. The first position in a tab is 1'),
                 textToInsert: z.string().describe('The text content to insert at the specified position'),
                 tabId: z.string().optional().describe('The ID of the tab, from get-doc-content. Leave it out to use the first tab'),
+                suggest: z.boolean().optional().default(false).describe(SUGGEST_DESCRIPTION),
             },
             annotations: {destructiveHint: false},
         },
-        async ({documentId, insertIndex, textToInsert, tabId}) => {
+        async ({documentId, insertIndex, textToInsert, tabId, suggest}) => {
             const {oauth2Client, response} = await getOAuth2ClientFromEmail(getOAuthClientForUser);
             if (!oauth2Client) return response;
 
             try {
-                await insertTextAtPosition(documentId, insertIndex, textToInsert, tabId, oauth2Client);
+                await insertTextAtPosition(documentId, insertIndex, textToInsert, tabId, suggest, oauth2Client);
 
                 return {
                     content: [
                         {
                             type: 'text',
-                            text: `Doc *${documentId}* text inserted successfully! ✅`,
+                            text: `Doc *${documentId}* text ${suggest ? 'suggested' : 'inserted'} successfully! ✅`,
                         },
                     ],
                 };

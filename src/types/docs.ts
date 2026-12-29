@@ -15,6 +15,13 @@ export interface IDocSegment {
     content: any[];
 }
 
+// get-doc-content:: a suggested change that is not accepted or rejected yet
+export interface IDocSuggestion {
+    suggestionId: string;
+    author: string;
+    summary: string;
+}
+
 // find-text-indices
 export interface ITextMatch {
     startIndex: number;

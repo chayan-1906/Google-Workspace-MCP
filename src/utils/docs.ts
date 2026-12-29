@@ -1,5 +1,5 @@
 import type {docs_v1} from "googleapis";
-import {IDocSegment, IDocTab, ITextMatch} from "../types/docs";
+import {IDocSegment, IDocSuggestion, IDocTab, ITextMatch} from "../types/docs";
 
 const getSegments = (segments: Record<string, { content?: any[] }> | null | undefined, defaultId: string | null | undefined): IDocSegment[] => Object.entries(segments ?? {}).map(([segmentId, segment]) => ({
     segmentId,
@@ -51,6 +51,27 @@ const getParagraphElements = (content: any[]): any[] => content.flatMap((element
     return [];
 });
 
+// a part is a piece of text or a chip. each kind has its own key, and the IDs of suggestions are inside that
+const isSuggestedDeletion = (part: any): boolean => Object.values(part).some((item: any) => item?.suggestedDeletionIds?.length > 0);
+const isSuggestedInsertion = (part: any): boolean => Object.values(part).some((item: any) => item?.suggestedInsertionIds?.length > 0);
+
+const getPartText = (part: any): string => {
+    const partText: string = part.textRun?.content
+        ?? part.dateElement?.dateElementProperties?.displayText
+        ?? part.person?.personProperties?.name
+        ?? part.person?.personProperties?.email
+        ?? part.richLink?.richLinkProperties?.title
+        ?? part.richLink?.richLinkProperties?.uri
+        // Google writes automatic page numbers as PAGE_NUMBER or PAGE_COUNT
+        ?? (part.autoText ? `[${part.autoText.type}]` : '');
+
+    // suggested changes look like {++new text++} and {--old text--}, with the line break outside
+    const [, text, lineBreak] = partText.match(/^([\s\S]*?)(\n?)$/) ?? ['', partText, ''];
+    if (!text) return partText;
+    if (isSuggestedDeletion(part)) return `{--${text}--}${lineBreak}`;
+    return isSuggestedInsertion(part) ? `{++${text}++}${lineBreak}` : partText;
+}
+
 // the text a person sees, with the text of chips (people, dates and links to files).
 // a table shows its position and has one line for each row, because the table tools need the position, row and column.
 // when a cell has several lines, the next lines start with spaces, so they line up with the text after "Row 0: "
@@ -66,16 +87,7 @@ const getVisibleText = (content: any[]): string => content.map((element: any) =>
     if (element.tableOfContents) {
         return getVisibleText(element.tableOfContents.content ?? []);
     }
-    return (element.paragraph?.elements ?? [])
-        .map((part: any) => part.textRun?.content
-            ?? part.dateElement?.dateElementProperties?.displayText
-            ?? part.person?.personProperties?.name
-            ?? part.person?.personProperties?.email
-            ?? part.richLink?.richLinkProperties?.title
-            ?? part.richLink?.richLinkProperties?.uri
-            // Google writes automatic page numbers as PAGE_NUMBER or PAGE_COUNT
-            ?? (part.autoText ? `[${part.autoText.type}]` : ''))
-        .join('');
+    return (element.paragraph?.elements ?? []).map(getPartText).join('');
 }).join('');
 
 // the text of one paragraph, where every character is at the same position as in the Doc.
@@ -90,10 +102,41 @@ const findTextInContent = (content: any[], searchText: string, caseSensitive: bo
     }
     const pattern: RegExp = new RegExp(searchText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), caseSensitive ? 'g' : 'gi');
 
-    return getParagraphElements(content).flatMap((element: any) => [...getPositionedText(element).matchAll(pattern)].map((match: RegExpMatchArray) => {
+    // like Google's own search, this does not find text that is already suggested to be deleted
+    const getSearchText = (element: any): string => (element.paragraph.elements ?? [])
+        .map((part: any) => part.textRun?.content && !isSuggestedDeletion(part) ? part.textRun.content : '￼'.repeat(part.endIndex - part.startIndex))
+        .join('');
+
+    return getParagraphElements(content).flatMap((element: any) => [...getSearchText(element).matchAll(pattern)].map((match: RegExpMatchArray) => {
         const startIndex: number = element.startIndex + match.index!;
         return {startIndex, endIndex: startIndex + match[0].length, text: match[0]};
     }));
 }
 
-export {getDocTabs, getDocTab, getParagraphElements, getVisibleText, getPositionedText, findTextInContent};
+// all suggestions that nobody has accepted or rejected yet, with Google's own short summary of each
+const getSuggestions = async (docs: docs_v1.Docs, documentId: string): Promise<IDocSuggestion[]> => {
+    const {data} = await docs.documents.get({
+        documentId,
+        includeTabsContent: true,
+        commentsViewMode: 'COMMENTS_VIEW_MODE_INCLUDED',
+        // Google needs this one to give the suggestions
+        suggestionsViewMode: 'SUGGESTIONS_INLINE',
+        fields: 'suggestions(suggestionId,summaryText,status,headPost.author.displayName)',
+    });
+
+    return (data.suggestions ?? [])
+        .filter(({status}: docs_v1.Schema$SuggestionThread) => status === 'OPEN')
+        .map(({suggestionId, summaryText, headPost}: docs_v1.Schema$SuggestionThread) => ({
+            suggestionId: suggestionId ?? '',
+            author: headPost?.author?.displayName ?? 'Unknown',
+            summary: (summaryText ?? '').replace(/\n/g, ', '),
+        }));
+}
+
+// the same option is in every tool that can suggest a change
+const SUGGEST_DESCRIPTION = 'Set to true to only suggest the change, so a person can accept or reject it. Without it the Doc is changed directly';
+
+// with SUGGEST Google makes the changes as suggestions, and without it as normal edits
+const getWriteControl = (suggest: boolean): docs_v1.Schema$WriteControl | undefined => suggest ? {writeMode: 'SUGGEST'} : undefined;
+
+export {getDocTabs, getDocTab, getParagraphElements, getVisibleText, getPositionedText, findTextInContent, getSuggestions, getWriteControl, SUGGEST_DESCRIPTION};

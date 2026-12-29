@@ -103,6 +103,7 @@ const tools = {
     insertImage: 'insert-image',
     insertPageBreak: 'insert-page-break',
     setDocHeaderFooter: 'set-doc-header-footer',
+    resolveDocSuggestions: 'resolve-doc-suggestions',
     // addCommentDoc: 'add-comment-doc',
     // deleteCommentDoc: 'delete-comment-doc',
     // listCommentsDoc: 'list-comments-doc',
