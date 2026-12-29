@@ -1,4 +1,5 @@
 import type {docs_v1} from "googleapis";
+import {getSearchPattern} from "./text";
 import {IDocSegment, IDocSuggestion, IDocTab, ITextMatch} from "../types/docs";
 
 const getSegments = (segments: Record<string, { content?: any[] }> | null | undefined, defaultId: string | null | undefined): IDocSegment[] => Object.entries(segments ?? {}).map(([segmentId, segment]) => ({
@@ -100,7 +101,7 @@ const findTextInContent = (content: any[], searchText: string, caseSensitive: bo
     if (!searchText) {
         return [];
     }
-    const pattern: RegExp = new RegExp(searchText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), caseSensitive ? 'g' : 'gi');
+    const pattern: RegExp = getSearchPattern(searchText, caseSensitive);
 
     // like Google's own search, this does not find text that is already suggested to be deleted
     const getSearchText = (element: any): string => (element.paragraph.elements ?? [])

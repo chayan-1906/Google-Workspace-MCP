@@ -122,6 +122,9 @@ const tools = {
     duplicateSlide: 'duplicate-slide',
     moveSlides: 'move-slides',
     deleteSlides: 'delete-slides',
+    setSlideText: 'set-slide-text',
+    styleSlideText: 'style-slide-text',
+    findAndReplaceSlides: 'find-and-replace-slides',
 }
 
 const constants = {

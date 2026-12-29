@@ -21,6 +21,42 @@ export interface IPointTransform {
     y: number;
 }
 
+// set-slide-text, style-slide-text:: a text box or shape, one cell of a table, or the speaker notes of a slide
+export interface ISlideTextTarget {
+    objectId?: string;
+    cell?: { row: number; column: number; };
+    notesOfSlide?: number;
+}
+
+// one text on a slide, in the way Google needs it to change it. an empty text box has no text
+export interface ISlideText {
+    objectId: string;
+    cellLocation?: { rowIndex: number; columnIndex: number; };
+    text?: any;
+}
+
+// find-and-replace-slides, style-slide-text:: a found text with the style of its first letter
+export interface ISlideTextMatch extends ISlideText {
+    startIndex: number;
+    endIndex: number;
+    match: string;
+    style?: any;
+}
+
+// style-slide-text:: only the given fields change
+export interface ISlideTextStyle {
+    fontFamily?: string;
+    fontSize?: number;
+    bold?: boolean;
+    italic?: boolean;
+    underline?: boolean;
+    strikethrough?: boolean;
+    color?: string;
+    highlightColor?: string;
+    link?: string;
+    alignment?: 'left' | 'center' | 'right' | 'justified';
+}
+
 // which text boxes a layout has, with the names Google gives them
 export interface ISlideLayout {
     predefinedLayout: string;

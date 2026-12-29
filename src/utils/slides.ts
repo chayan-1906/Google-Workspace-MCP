@@ -21,14 +21,18 @@ const getLayoutName = ({layout, title, body, secondBody}: INewSlide): SlideLayou
     return title ? 'title-only' : 'blank';
 }
 
+const BULLET_PRESET = 'BULLET_DISC_CIRCLE_SQUARE';
+
+// Google makes a list inside a list from the tabs at the start of a line, and people write two spaces
+const getListText = (text: string): string => text.replace(/^(?: {2}|\t)+/gm, (spaces: string) => '\t'.repeat(spaces.replace(/ {2}/g, '\t').length));
+
 const getTextRequests = (objectId: string, text: string | undefined, hasBullets: boolean): slides_v1.Schema$Request[] => {
     if (!text) return [];
     if (!hasBullets) return [{insertText: {objectId, text}}];
 
     return [
-        // Google makes a list inside a list from the tabs at the start of a line
-        {insertText: {objectId, text: text.replace(/^(?: {2}|\t)+/gm, (spaces: string) => '\t'.repeat(spaces.replace(/ {2}/g, '\t').length))}},
-        {createParagraphBullets: {objectId, textRange: {type: 'ALL'}, bulletPreset: 'BULLET_DISC_CIRCLE_SQUARE'}},
+        {insertText: {objectId, text: getListText(text)}},
+        {createParagraphBullets: {objectId, textRange: {type: 'ALL'}, bulletPreset: BULLET_PRESET}},
     ];
 }
 
@@ -198,4 +202,4 @@ const getElementText = (element: slides_v1.Schema$PageElement, showPositions: bo
     return text ? `${head}\n${text.replace(/^/gm, '  ')}` : head;
 }
 
-export {newSlideSchema, getNewSlideRequests, createSlideId, addSpeakerNotes, getSlideIds, pickSlideIds, toPoints, getSlideText, getElementText};
+export {BULLET_PRESET, getListText, newSlideSchema,getNewSlideRequests, createSlideId, addSpeakerNotes, getSlideIds, pickSlideIds, toPoints, getSlideText, getElementText};
