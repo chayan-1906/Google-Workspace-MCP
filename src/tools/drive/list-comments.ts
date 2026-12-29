@@ -1,13 +1,30 @@
 import {z} from "zod";
-import type {Auth, drive_v3, sheets_v4} from 'googleapis';
 import {OAuth2Client} from 'googleapis-common';
 import {McpServer} from "@modelcontextprotocol/sdk/server/mcp.js";
+import type {Auth, drive_v3, sheets_v4, slides_v1} from 'googleapis';
 import {sendError} from "mcp-utils/utils";
 import {transport} from "../../server";
 import {tools} from "../../utils/constants";
 import {formatRange} from "../../utils/sheets";
+import {getSlides} from "../../utils/slidesText";
+import {flattenElements} from "../../utils/slidesAnimations";
 import {getOAuth2ClientFromEmail} from "../../services/OAuth";
 import {GoogleApiClientFactory} from "../../services/GoogleApiClients";
+
+// Drive gives the slide and objects of a comment as JSON, like {"page":"slide_1","targets":["image_1"]}. the Slides API gives them too, but it fails
+// when the presentation has comments from a PowerPoint file. a slide or object that was deleted is left out. gives the place for each comment ID
+const getCommentSlides = async (presentationId: string, comments: drive_v3.Schema$Comment[], auth: Auth.OAuth2Client): Promise<Map<string, string>> => {
+    const slides: slides_v1.Schema$Page[] = await getSlides(GoogleApiClientFactory.createSlidesClient(auth), presentationId);
+
+    return new Map(comments.filter(({anchor}: drive_v3.Schema$Comment) => anchor?.startsWith('{')).map(({id, anchor}: drive_v3.Schema$Comment) => {
+        const {page, pages, targets}: { page?: string; pages?: string[]; targets?: string[]; } = JSON.parse(anchor!);
+        const slideIndex: number = slides.findIndex(({objectId}: slides_v1.Schema$Page) => objectId === (page ?? pages?.[0]));
+        if (slideIndex === -1) return [id ?? '', ''] as const;
+
+        const objectIds: string[] = flattenElements(slides[slideIndex].pageElements ?? []).map(({objectId}: slides_v1.Schema$PageElement) => objectId ?? '');
+        return [id ?? '', [`slide ${slideIndex + 1}`, ...(targets ?? []).filter((target: string) => objectIds.includes(target)).map((target: string) => `\`${target}\``)].join(', ')] as const;
+    }));
+}
 
 // Drive does not say on which cell a comment is, only the Sheets API does. gives the cell for each comment ID
 const getCommentCells = async (spreadsheetId: string, auth: Auth.OAuth2Client): Promise<Map<string, string>> => {
@@ -42,7 +59,7 @@ const listComments = async (fileId: string, includeResolved: boolean, auth: Auth
     do {
         const {data}: { data: drive_v3.Schema$CommentList } = await drive.comments.list({
             fileId,
-            fields: 'nextPageToken, comments(id, content, createdTime, resolved, author(displayName), quotedFileContent(value), replies(content, action, deleted, author(displayName)))',
+            fields: 'nextPageToken, comments(id, anchor, content, createdTime, resolved, author(displayName), quotedFileContent(value), replies(content, action, deleted, author(displayName)))',
             pageSize: 100,
             pageToken,
         });
@@ -52,12 +69,13 @@ const listComments = async (fileId: string, includeResolved: boolean, auth: Auth
 
     const {data: file} = await drive.files.get({fileId, fields: 'mimeType'});
     const cells: Map<string, string> = comments.length > 0 && file.mimeType === 'application/vnd.google-apps.spreadsheet' ? await getCommentCells(fileId, auth) : new Map();
+    const slidePlaces: Map<string, string> = comments.length > 0 && file.mimeType === 'application/vnd.google-apps.presentation' ? await getCommentSlides(fileId, comments, auth) : new Map();
 
     return comments
         .filter(({resolved}: drive_v3.Schema$Comment) => includeResolved || !resolved)
         .map(({id, content, createdTime, resolved, author, quotedFileContent, replies}: drive_v3.Schema$Comment) => {
             const cell: string | undefined = cells.get(id ?? '');
-            const place: string = [cell && `cell ${cell}`, quotedFileContent?.value && `"${decodeHtml(quotedFileContent.value)}"`].filter(Boolean).join(', ');
+            const place: string = [cell && `cell ${cell}`, slidePlaces.get(id ?? ''), quotedFileContent?.value && `"${decodeHtml(quotedFileContent.value)}"`].filter(Boolean).join(', ');
             const replyLines: string[] = (replies ?? [])
                 .filter(({deleted}: drive_v3.Schema$Reply) => !deleted)
                 .map((reply: drive_v3.Schema$Reply) => {
@@ -78,7 +96,7 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
     server.registerTool(
         tools.listComments,
         {
-            description: 'Lists the comments on a Google Doc, Sheet or other Drive file, with the author, the text or cell each comment is about, and the replies',
+            description: 'Lists the comments on a Google Doc, Sheet, Slides or other Drive file, with the author, the text, cell, slide or object each comment is about, and the replies',
             inputSchema: {
                 fileId: z.string().describe('The ID of the file'),
                 includeResolved: z.boolean().optional().default(false).describe('Also list the comments that are already resolved'),

@@ -39,12 +39,13 @@ export interface IDriveFileUpdate {
     lockReason?: string;
 }
 
-// add-comment:: words in a Google Doc, or a cell in a Google Sheet. without both the comment is on the whole file
+// add-comment:: words in a Google Doc or on a slide, a cell in a Google Sheet, or a slide or an object on it. without a place the comment is on the whole file
 export interface ICommentPlace {
     searchText?: string;
     occurrence: number;
     tabId?: string;
     cell?: string;
+    objectId?: string;
 }
 
 // copy-drive-folder:: everything inside a folder
