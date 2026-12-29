@@ -1,7 +1,7 @@
 import {z} from "zod";
 import {randomUUID} from "crypto";
 import type {slides_v1} from "googleapis";
-import {INewSlide, IPointTransform, ISlideLayout, SlideLayout} from "../types/slides";
+import {INewSlide, IPointTransform, ISlideBox, ISlideLayout, SlideLayout} from "../types/slides";
 
 const SLIDE_LAYOUTS: Record<SlideLayout, ISlideLayout> = {
     title: {predefinedLayout: 'TITLE', title: 'CENTERED_TITLE', body: 'SUBTITLE'},
@@ -77,7 +77,8 @@ const getNewSlideRequests = (slide: INewSlide, slideId: string, insertionIndex?:
 }
 
 // short, because every ID is read again and again and takes up context
-const createSlideId = (): string => `slide_${randomUUID().slice(0, 8)}`;
+const createObjectId = (kind: string): string => `${kind}_${randomUUID().slice(0, 8)}`;
+const createSlideId = (): string => createObjectId('slide');
 
 // Google makes the box for the speaker notes together with the slide, so its ID is only known after that
 const addSpeakerNotes = async (slides: slides_v1.Slides, presentationId: string, notes: Map<string, string>): Promise<void> => {
@@ -158,25 +159,44 @@ const joinTransforms = (transform: slides_v1.Schema$AffineTransform | undefined,
     };
 }
 
-const getPositionText = ({size, table}: slides_v1.Schema$PageElement, {scaleX, scaleY, shearX, shearY, x, y}: IPointTransform): string => {
-    // the size of a table is only right in its columns and rows
-    if (table) {
-        const tableWidth: number = (table.tableColumns ?? []).reduce((sum: number, {columnWidth}: slides_v1.Schema$TableColumnProperties) => sum + getPoints(columnWidth), 0);
-        const tableHeight: number = (table.tableRows ?? []).reduce((sum: number, {rowHeight}: slides_v1.Schema$TableRow) => sum + getPoints(rowHeight), 0);
-        return `, at ${Math.round(x)},${Math.round(y)}, size ${Math.round(tableWidth)}×${Math.round(tableHeight)}`;
+// the space that an object takes up on the slide, also when it is turned or mirrored
+const getElementBox = ({size, table, elementGroup, transform}: slides_v1.Schema$PageElement, parent?: IPointTransform): ISlideBox => {
+    const place: IPointTransform = joinTransforms(transform, parent);
+    const {scaleX, scaleY, shearX, shearY, x, y}: IPointTransform = place;
+
+    // Google gives no size for a group, so this is the space around all objects in it
+    if (elementGroup) {
+        const boxes: ISlideBox[] = (elementGroup.children ?? []).map((child: slides_v1.Schema$PageElement) => getElementBox(child, place));
+        const [left, top]: number[] = [Math.min(...boxes.map((box: ISlideBox) => box.x)), Math.min(...boxes.map((box: ISlideBox) => box.y))];
+        return {
+            x: left,
+            y: top,
+            width: Math.max(...boxes.map((box: ISlideBox) => box.x + box.width)) - left,
+            height: Math.max(...boxes.map((box: ISlideBox) => box.y + box.height)) - top,
+        };
     }
 
-    // the space that the object takes up on the slide, also when it is turned or mirrored
+    // the size of a table is only right in its columns and rows
+    if (table) {
+        return {
+            x,
+            y,
+            width: (table.tableColumns ?? []).reduce((sum: number, {columnWidth}: slides_v1.Schema$TableColumnProperties) => sum + getPoints(columnWidth), 0),
+            height: (table.tableRows ?? []).reduce((sum: number, {rowHeight}: slides_v1.Schema$TableRow) => sum + getPoints(rowHeight), 0),
+        };
+    }
+
     const [width, height]: number[] = [getPoints(size?.width), getPoints(size?.height)];
     const xParts: number[] = [scaleX * width, shearX * height];
     const yParts: number[] = [shearY * width, scaleY * height];
-    const getStart = (start: number, parts: number[]): number => Math.round(start + parts.reduce((sum: number, part: number) => sum + Math.min(part, 0), 0));
-    const getLength = (parts: number[]): number => Math.round(parts.reduce((sum: number, part: number) => sum + Math.abs(part), 0));
-    return `, at ${getStart(x, xParts)},${getStart(y, yParts)}, size ${getLength(xParts)}×${getLength(yParts)}`;
+    const getStart = (start: number, parts: number[]): number => start + parts.reduce((sum: number, part: number) => sum + Math.min(part, 0), 0);
+    const getLength = (parts: number[]): number => parts.reduce((sum: number, part: number) => sum + Math.abs(part), 0);
+    return {x: getStart(x, xParts), y: getStart(y, yParts), width: getLength(xParts), height: getLength(yParts)};
 }
 
 // what kind of object it is, in a few words
-const getElementName = ({shape, image, video, table, sheetsChart, wordArt, elementGroup}: slides_v1.Schema$PageElement): string => {
+const getElementName = ({shape, image, video, table, sheetsChart, wordArt, elementGroup, line}: slides_v1.Schema$PageElement): string => {
+    if (line) return 'Line';
     if (table) return `Table ${table.rows}×${table.columns}`;
     if (image) return 'Image';
     if (video) return `Video ${video.source === 'YOUTUBE' ? `https://www.youtube.com/watch?v=${video.id}` : `from Drive, file ${video.id}`}`;
@@ -188,18 +208,19 @@ const getElementName = ({shape, image, video, table, sheetsChart, wordArt, eleme
     return shape?.shapeType === 'TEXT_BOX' ? 'Text box' : `Shape ${shape?.shapeType ?? 'of an unknown kind'}`;
 }
 
-// one object of a slide with its ID and text. lines and arrows have nothing to read, so they are left out
+// one object of a slide with its ID and text. lines and arrows have nothing to read, so they are only shown with their positions
 const getElementText = (element: slides_v1.Schema$PageElement, showPositions: boolean, parent?: IPointTransform): string => {
     const {objectId, title, description, transform, shape, table, line, wordArt, elementGroup} = element;
-    if (line) return '';
+    if (line && !showPositions) return '';
 
     const altText: string = [title, description].filter(Boolean).join(', ');
     const place: IPointTransform = joinTransforms(transform, parent);
-    // Google gives no size for a group, only for the objects in it
-    const head: string = `• ${getElementName(element)}${altText ? ` "${altText}"` : ''} → \`${objectId}\`${showPositions && !elementGroup ? getPositionText(element, place) : ''}`;
+    const {x, y, width, height}: ISlideBox = getElementBox(element, parent);
+    const position: string = showPositions ? `, at ${Math.round(x)},${Math.round(y)}, size ${Math.round(width)}×${Math.round(height)}` : '';
+    const head: string = `• ${getElementName(element)}${altText ? ` "${altText}"` : ''} → \`${objectId}\`${position}`;
     const children: string[] = (elementGroup?.children ?? []).map((child: slides_v1.Schema$PageElement) => getElementText(child, showPositions, place)).filter(Boolean);
     const text: string = table ? getTableText(table) : wordArt?.renderedText ?? (shape ? getSlideText(shape.text) || (shape.placeholder ? '(empty)' : '') : children.join('\n'));
     return text ? `${head}\n${text.replace(/^/gm, '  ')}` : head;
 }
 
-export {BULLET_PRESET, getListText, newSlideSchema,getNewSlideRequests, createSlideId, addSpeakerNotes, getSlideIds, pickSlideIds, toPoints, getSlideText, getElementText};
+export {BULLET_PRESET, getListText, newSlideSchema, getNewSlideRequests, createObjectId, createSlideId, addSpeakerNotes, getSlideIds, pickSlideIds, getPoints, toPoints, getSlideText, getElementBox, getElementText};

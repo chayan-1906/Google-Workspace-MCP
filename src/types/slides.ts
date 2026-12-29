@@ -21,6 +21,46 @@ export interface IPointTransform {
     y: number;
 }
 
+// the space that an object takes up on a slide, in points from the top left corner
+export interface ISlideBox {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+}
+
+// update-slide-object:: only the given fields change
+export type SlideBoxChange = Partial<ISlideBox>;
+
+// add-slide-objects, update-slide-object:: colours like #FF0000, or none
+export interface ISlideObjectLook {
+    fillColor?: string;
+    borderColor?: string;
+    borderWidth?: number;
+}
+
+// add-slide-objects:: one new object. which fields it needs depends on its type
+export interface INewSlideObject extends ISlideObjectLook, SlideBoxChange {
+    type: 'text' | 'shape' | 'image' | 'table' | 'line' | 'video' | 'chart';
+    text?: string;
+    textStyle?: ISlideTextStyle;
+    shapeType?: string;
+    url?: string;
+    data?: string[][];
+    endX?: number;
+    endY?: number;
+    arrow?: 'none' | 'end' | 'start' | 'both';
+    spreadsheetId?: string;
+    chartId?: number;
+}
+
+// an object with the ID of the group around it, if there is one
+export interface IFoundSlideObject {
+    element: any;
+    box: ISlideBox;
+    groupId?: string;
+}
+
 // set-slide-text, style-slide-text:: a text box or shape, one cell of a table, or the speaker notes of a slide
 export interface ISlideTextTarget {
     objectId?: string;

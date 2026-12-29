@@ -1,7 +1,7 @@
 import {z} from "zod";
 import {getSearchPattern} from "./text";
 import type {slides_v1} from "googleapis";
-import {ISlideText, ISlideTextMatch, ISlideTextTarget} from "../types/slides";
+import {ISlideText, ISlideTextMatch, ISlideTextStyle, ISlideTextTarget} from "../types/slides";
 
 // the same three ways to name a text in every tool that changes one
 const slideTextTargetSchema = {
@@ -69,4 +69,45 @@ const findInSlideText = (slideText: ISlideText, searchText: string, caseSensitiv
     }));
 }
 
-export {slideTextTargetSchema, getSlides, getSlideTexts, getTargetText, getPositionedSlideText, findInSlideText};
+const colorSchema = z.string().regex(/^#[0-9a-f]{6}$/i, 'Write the colour like #FF0000');
+
+// style-slide-text and add-slide-objects take text styles in the same way
+const slideTextStyleSchema = z.object({
+    fontFamily: z.string().optional().describe('The name of the font, like Arial or Roboto'),
+    fontSize: z.number().positive().optional().describe('The size in points'),
+    bold: z.boolean().optional(),
+    italic: z.boolean().optional(),
+    underline: z.boolean().optional(),
+    strikethrough: z.boolean().optional(),
+    color: colorSchema.optional().describe('The colour of the text, like #FF0000'),
+    highlightColor: colorSchema.optional().describe('The colour behind the text, like #FFFF00'),
+    link: z.string().optional().describe('A web address. An empty text removes the link'),
+    alignment: z.enum(['left', 'center', 'right', 'justified']).optional().describe('Always changes whole paragraphs'),
+});
+
+const ALIGNMENTS = {left: 'START', center: 'CENTER', right: 'END', justified: 'JUSTIFIED'};
+
+// #FF0000 is red. Google wants each part of the colour as a number from 0 to 1
+const getColor = (hexColor: string): slides_v1.Schema$OpaqueColor => {
+    const [red, green, blue]: number[] = [1, 3, 5].map((start: number) => parseInt(hexColor.slice(start, start + 2), 16) / 255);
+    return {rgbColor: {red, green, blue}};
+}
+
+const getTextStyleRequests = (place: Omit<ISlideText, 'text'>, textRange: slides_v1.Schema$Range, {fontSize, color, highlightColor, link, alignment, ...simpleStyles}: ISlideTextStyle): slides_v1.Schema$Request[] => {
+    const style: slides_v1.Schema$TextStyle = {
+        ...simpleStyles,
+        ...(fontSize ? {fontSize: {magnitude: fontSize, unit: 'PT'}} : {}),
+        ...(color ? {foregroundColor: {opaqueColor: getColor(color)}} : {}),
+        ...(highlightColor ? {backgroundColor: {opaqueColor: getColor(highlightColor)}} : {}),
+        ...(link ? {link: {url: link}} : {}),
+    };
+    // an empty link is not in the style but in the fields, which makes Google remove the old link
+    const fields: string[] = [...Object.entries(style).filter(([, value]) => value !== undefined).map(([key]) => key), ...(link === '' ? ['link'] : [])];
+
+    return [
+        ...(fields.length > 0 ? [{updateTextStyle: {...place, textRange, style, fields: fields.join(',')}}] : []),
+        ...(alignment ? [{updateParagraphStyle: {...place, textRange, style: {alignment: ALIGNMENTS[alignment]}, fields: 'alignment'}}] : []),
+    ];
+}
+
+export {slideTextTargetSchema, slideTextStyleSchema, getSlides, getSlideTexts, getTargetText, getPositionedSlideText, findInSlideText, getColor, getTextStyleRequests};

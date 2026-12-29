@@ -48,7 +48,7 @@ export const registerTool = (server: McpServer, getOAuthClientForUser: (email: s
             inputSchema: {
                 presentationId: z.string().describe('The ID of the Google Slides presentation'),
                 slideNumbers: z.array(z.number().int().min(1)).min(1).optional().describe('Read only these slides, for example [1, 5]. Leave it out to read all slides'),
-                showPositions: z.boolean().optional().default(false).describe('Also show the place and size of each object in points, measured from the top left corner of the slide'),
+                showPositions: z.boolean().optional().default(false).describe('Also show the place and size of each object in points, measured from the top left corner of the slide. Lines and arrows are only listed with this'),
             },
             annotations: {readOnlyHint: true},
         },

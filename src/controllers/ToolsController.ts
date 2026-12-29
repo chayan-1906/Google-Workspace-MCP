@@ -117,6 +117,9 @@ import {registerTool as deleteSlides} from '../tools/slides/delete-slides';
 import {registerTool as setSlideText} from '../tools/slides/set-slide-text';
 import {registerTool as styleSlideText} from '../tools/slides/style-slide-text';
 import {registerTool as findAndReplaceSlides} from '../tools/slides/find-and-replace-slides';
+import {registerTool as addSlideObjects} from '../tools/slides/add-slide-objects';
+import {registerTool as updateSlideObject} from '../tools/slides/update-slide-object';
+import {registerTool as deleteSlideObjects} from '../tools/slides/delete-slide-objects';
 
 async function setupMcpTools(server: McpServer) {
     const start = Date.now();
@@ -235,6 +238,9 @@ async function setupMcpTools(server: McpServer) {
     setSlideText(server, getOAuthClientForUser);
     styleSlideText(server, getOAuthClientForUser);
     findAndReplaceSlides(server, getOAuthClientForUser);
+    addSlideObjects(server, getOAuthClientForUser);
+    updateSlideObject(server, getOAuthClientForUser);
+    deleteSlideObjects(server, getOAuthClientForUser);
 
     await printInConsole(transport, `All tools loaded in ${Date.now() - start}ms`);
 }

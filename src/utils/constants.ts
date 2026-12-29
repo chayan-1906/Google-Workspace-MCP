@@ -125,6 +125,9 @@ const tools = {
     setSlideText: 'set-slide-text',
     styleSlideText: 'style-slide-text',
     findAndReplaceSlides: 'find-and-replace-slides',
+    addSlideObjects: 'add-slide-objects',
+    updateSlideObject: 'update-slide-object',
+    deleteSlideObjects: 'delete-slide-objects',
 }
 
 const constants = {
